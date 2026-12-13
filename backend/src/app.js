@@ -4,24 +4,39 @@ import session from "express-session";
 import ConnectPgSimple from "connect-pg-simple";
 import { pool } from "@workspace/db";
 import router from "./routes/index.js";
+import { apiLimiter } from "./middleware/rate-limit.js";
 
 const PgSession = ConnectPgSimple(session);
-
-
-
 const app = express();
 
+app.disable("x-powered-by");
+
+// Security headers
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  next();
+});
+
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "2mb" }));
+app.use(express.urlencoded({ extended: true, limit: "2mb" }));
+
+if (!process.env.SESSION_SECRET) {
+  console.warn("WARNING: SESSION_SECRET is not set; using fallback development secret.");
+}
+
 app.use(
   session({
     store: new PgSession({
       pool,
       tableName: "user_sessions",
       createTableIfMissing: true,
+      errorLog: (err) => console.error("Session store warning:", err?.message || err),
     }),
-    secret: process.env.SESSION_SECRET,
+    secret: process.env.SESSION_SECRET || "dev-campus-share-hub-secret",
     resave: false,
     saveUninitialized: false,
     cookie: {
@@ -32,8 +47,6 @@ app.use(
     },
   }),
 );
-
-import { apiLimiter } from "./middleware/rate-limit.js";
 
 app.use("/api", apiLimiter, router);
 

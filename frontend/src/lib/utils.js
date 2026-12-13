@@ -15,15 +15,16 @@ export function formatBytes(bytes, decimals = 2) {
 }
 
 export function getFileIconColor(fileType) {
-  const type = fileType.toUpperCase();
-  if (type.includes("PDF")) return "bg-red-500/10 text-red-600 border-red-200";
+  const type = (fileType || "").toUpperCase();
+  if (type.includes("PDF"))
+    return "bg-[#E5534B]/15 text-[#F47067] border-[#E5534B]/30";
   if (type.includes("PPT"))
-    return "bg-orange-500/10 text-orange-600 border-orange-200";
+    return "bg-[#C69026]/15 text-[#E3B341] border-[#C69026]/30";
   if (type.includes("DOC") || type.includes("WORD"))
-    return "bg-blue-500/10 text-blue-600 border-blue-200";
+    return "bg-[#539BF5]/15 text-[#539BF5] border-[#539BF5]/30";
   if (type.includes("XLS") || type.includes("EXCEL"))
-    return "bg-green-500/10 text-green-600 border-green-200";
-  if (type.includes("IMG") || type.includes("PNG") || type.includes("JPG"))
-    return "bg-purple-500/10 text-purple-600 border-purple-200";
-  return "bg-gray-500/10 text-gray-600 border-gray-200";
+    return "bg-[#3FB950]/15 text-[#3FB950] border-[#3FB950]/30";
+  if (type.includes("IMG") || type.includes("PNG") || type.includes("JPG") || type.includes("IMAGE"))
+    return "bg-[#986EE2]/15 text-[#B083F0] border-[#986EE2]/30";
+  return "bg-[#2D333B] text-[#ADBAC7] border-[#444C56]";
 }

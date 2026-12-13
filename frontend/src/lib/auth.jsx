@@ -5,7 +5,9 @@ const AuthContext = createContext({
   user: null,
   isLoading: true,
   isAuthenticated: false,
+  isContributor: false,
   isAdmin: false,
+  isSuperAdmin: false,
 });
 
 export function AuthProvider({ children }) {
@@ -21,7 +23,7 @@ export function AuthProvider({ children }) {
   const { data: user, isLoading: isQueryLoading } = useGetMe({
     query: {
       retry: false,
-      staleTime: 5 * 60 * 1000,
+      staleTime: 2 * 60 * 1000,
     },
   });
 
@@ -37,6 +39,7 @@ export function AuthProvider({ children }) {
 
   const currentUser = user !== undefined ? user : initialData;
   const isLoading = isQueryLoading && currentUser === null;
+  const role = currentUser?.role;
 
   return (
     <AuthContext.Provider
@@ -44,7 +47,9 @@ export function AuthProvider({ children }) {
         user: currentUser || null,
         isLoading,
         isAuthenticated: !!currentUser,
-        isAdmin: currentUser?.role === "admin",
+        isContributor: ["contributor", "admin", "super_admin"].includes(role),
+        isAdmin: ["admin", "super_admin"].includes(role),
+        isSuperAdmin: role === "super_admin",
       }}
     >
       {children}

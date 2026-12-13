@@ -1,7 +1,9 @@
 import { Router } from "express";
-import { db, collegesTable, usersTable, resourcesTable } from "@workspace/db";
-import { eq, sql } from "drizzle-orm";
+import { db, collegesTable, universitiesTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth.js";
+import { validateRequest } from "../middleware/validate.js";
+import { CreateCollegeBody } from "@workspace/api-zod";
 
 const router = Router();
 
@@ -11,40 +13,84 @@ router.get("/", async (req, res) => {
       .select()
       .from(collegesTable)
       .orderBy(collegesTable.city, collegesTable.university, collegesTable.name);
-      
-    // Remove the N+1 queries for memberCount and resourceCount as they are unused by the frontend 
-    // and cause a 30+ second DB timeout when 500+ colleges exist.
-    const result = colleges.map(c => ({
+
+    const result = colleges.map((c) => ({
       ...c,
       memberCount: 0,
-      resourceCount: 0
+      resourceCount: 0,
     }));
-    
+
     res.json(result);
   } catch (err) {
     console.error(err);
-    res
-      .status(500)
-      .json({ error: "Server error", message: "Failed to list colleges" });
+    res.status(500).json({ error: "Server error", message: "Failed to list colleges" });
   }
 });
-
-import { validateRequest } from "../middleware/validate.js";
-import { CreateCollegeBody } from "@workspace/api-zod";
 
 router.post("/", requireAdmin, validateRequest({ body: CreateCollegeBody }), async (req, res) => {
   try {
     const { name, domain, city, state, university } = req.body;
+    let universityId = req.body.universityId ? Number(req.body.universityId) : null;
+    let universityName = university || null;
+
+    if (universityId && !universityName) {
+      const [u] = await db.select({ name: universitiesTable.name }).from(universitiesTable).where(eq(universitiesTable.id, universityId)).limit(1);
+      universityName = u?.name || null;
+    } else if (universityName && !universityId) {
+      const [u] = await db.select({ id: universitiesTable.id }).from(universitiesTable).where(eq(universitiesTable.name, universityName)).limit(1);
+      universityId = u?.id || null;
+    }
+
     const [college] = await db
       .insert(collegesTable)
-      .values({ name, domain, city, state, university })
+      .values({
+        name: name.trim(),
+        domain: domain || null,
+        city: city || null,
+        state: state || "Maharashtra",
+        university: universityName,
+        universityId,
+      })
       .returning();
     res.status(201).json({ ...college, memberCount: 0, resourceCount: 0 });
   } catch (err) {
     console.error(err);
-    res
-      .status(500)
-      .json({ error: "Server error", message: "Failed to create college" });
+    res.status(500).json({ error: "Server error", message: "Failed to create college" });
+  }
+});
+
+router.put("/:id", requireAdmin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const { name, domain, city, state, university, universityId } = req.body || {};
+    const [updated] = await db
+      .update(collegesTable)
+      .set({
+        ...(name ? { name: name.trim() } : {}),
+        ...(domain !== undefined ? { domain: domain || null } : {}),
+        ...(city !== undefined ? { city: city || null } : {}),
+        ...(state !== undefined ? { state: state || "Maharashtra" } : {}),
+        ...(university !== undefined ? { university: university || null } : {}),
+        ...(universityId !== undefined ? { universityId: universityId ? Number(universityId) : null } : {}),
+      })
+      .where(eq(collegesTable.id, id))
+      .returning();
+    if (!updated) return res.status(404).json({ message: "College not found" });
+    res.json({ ...updated, memberCount: 0, resourceCount: 0 });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Server error", message: "Failed to update college" });
+  }
+});
+
+router.delete("/:id", requireAdmin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    await db.delete(collegesTable).where(eq(collegesTable.id, id));
+    res.json({ message: "College deleted" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Server error", message: "Failed to delete college" });
   }
 });
 

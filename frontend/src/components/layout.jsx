@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import {
   Search,
@@ -7,7 +7,8 @@ import {
   User as UserIcon,
   LogOut,
   ShieldAlert,
-  Library, BookOpen,
+  Library,
+  BookOpen,
   Menu,
   X,
   Home,
@@ -17,9 +18,15 @@ import {
   Layers,
   ChevronDown,
   Bot,
+  LayoutDashboard,
+  BarChart3,
+  Bell,
+  Languages,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 import { Button } from "./ui-elements.jsx";
+import { AiChatbot } from "./AiChatbot.jsx";
 import { useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
@@ -29,44 +36,82 @@ const SECTIONS = [
     href: "/assignments",
     label: "Assignments",
     icon: ClipboardList,
-    color: "text-orange-600",
+    color: "text-[#F78166]",
+    dot: "bg-[#F78166]",
   },
   {
     href: "/pyq",
     label: "Previous Year Questions",
     icon: FileQuestion,
-    color: "text-violet-600",
+    color: "text-[#B083F0]",
+    dot: "bg-[#B083F0]",
   },
   {
     href: "/important-topics",
     label: "Important Topics",
     icon: Sparkles,
-    color: "text-emerald-600",
+    color: "text-[#3FB950]",
+    dot: "bg-[#3FB950]",
   },
   {
     href: "/papers",
     label: "Semester Papers",
     icon: Layers,
-    color: "text-sky-600",
+    color: "text-[#539BF5]",
+    dot: "bg-[#539BF5]",
   },
   {
     href: "/ai-chat",
     label: "AI Assistant",
     icon: Bot,
-    color: "text-indigo-600",
+    color: "text-[#39C5CF]",
+    dot: "bg-[#39C5CF]",
   },
 ];
 
+function NavUnderline() {
+  return (
+    <motion.span
+      layoutId="gh-nav-underline"
+      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+      className="absolute bottom-0 left-1 right-1 h-[2px] rounded-full bg-[#F78166]"
+    />
+  );
+}
+
 export function Layout({ children }) {
   const { user, isAuthenticated, isAdmin } = useAuth();
+  const { lang, setLang, t } = useI18n();
   const [location, setLocation] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sectionsOpen, setSectionsOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    fetch("/api/notifications", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => Array.isArray(data) && setNotifications(data))
+      .catch(() => {});
+  }, [isAuthenticated, location]);
+
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  const markAllRead = async () => {
+    try {
+      await fetch("/api/notifications/read-all", { method: "PUT", credentials: "include" });
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    } catch {}
+  };
 
   const { mutate: logout } = useLogout({
     mutation: {
       onSuccess: () => {
+        try {
+          localStorage.removeItem("auth_user");
+        } catch {}
         queryClient.setQueryData(getGetMeQueryKey(), null);
         setLocation("/login");
       },
@@ -74,164 +119,315 @@ export function Layout({ children }) {
   });
 
   const closeMobileMenu = () => setMobileMenuOpen(false);
-
   const isSectionActive = SECTIONS.some((s) => location.startsWith(s.href));
+  const activeResourceMatch = location.match(/^\/resource\/(\d+)/);
+  const activeResourceId = activeResourceMatch ? Number(activeResourceMatch[1]) : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-[#1C2128] text-[#ADBAC7]">
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-white/90 backdrop-blur-xl">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-4">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 group shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-md group-hover:shadow-lg transition-all">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <span className="font-display font-bold text-lg tracking-tight text-foreground">
-              EduShare
-            </span>
-          </Link>
-
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-1">
-            <Link
-              href="/"
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${location === "/" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-primary hover:bg-slate-50"}`}
-            >
-              <Search className="w-4 h-4" />
-              Browse
+      <header className="sticky top-0 z-50 w-full border-b border-[#444C56] bg-[#22272E]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          {/* Logo & Left Nav */}
+          <div className="flex items-center gap-3 lg:gap-4 h-full shrink-0">
+            <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+              <motion.div
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.96 }}
+                className="w-8 h-8 rounded-md bg-[#2D333B] border border-[#444C56] flex items-center justify-center text-[#3FB950] group-hover:border-[#539BF5] transition-colors"
+              >
+                <BookOpen className="w-4 h-4" />
+              </motion.div>
+              <span className="font-semibold text-base tracking-tight text-[#CDD9E5]">
+                EduShare
+              </span>
             </Link>
 
-            {/* Sections Dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => setSectionsOpen(!sectionsOpen)}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${isSectionActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-primary hover:bg-slate-50"}`}
-              >
-                <Layers className="w-4 h-4" />
-                Sections
-                <ChevronDown
-                  className={`w-3 h-3 transition-transform ${sectionsOpen ? "rotate-180" : ""}`}
-                />
-              </button>
-              <AnimatePresence>
-                {sectionsOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.12 }}
-                    className="absolute top-full left-0 mt-1 z-50"
-                  >
-                    <div 
-                      className="fixed inset-0 -z-10" 
-                      onClick={() => setSectionsOpen(false)} 
-                    />
-                    <div className="w-56 bg-white rounded-xl border border-slate-200 shadow-xl p-1.5 relative">
-                      {SECTIONS.map((s) => {
-                        const Icon = s.icon;
-                        return (
-                          <Link
-                            key={s.href}
-                            href={s.href}
-                            onClick={() => setSectionsOpen(false)}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors hover:bg-slate-50 ${location === s.href ? "bg-slate-50" : ""}`}
-                          >
-                            <Icon className={`w-4 h-4 ${s.color}`} />
-                            <span className="text-slate-700">{s.label}</span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {isAuthenticated && (
-              <>
-                <Link
-                  href="/upload"
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${location === "/upload" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-primary hover:bg-slate-50"}`}
-                >
-                  <Upload className="w-4 h-4" />
-                  Upload
-                </Link>
-                <Link
-                  href="/bookmarks"
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${location === "/bookmarks" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-primary hover:bg-slate-50"}`}
-                >
-                  <Bookmark className="w-4 h-4" />
-                  Bookmarks
-                </Link>
-              </>
-            )}
-            {isAdmin && (
+            {/* Desktop Nav */}
+            <nav className="hidden lg:flex items-center gap-0.5 h-full">
               <Link
-                href="/admin"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${location.startsWith("/admin") ? "text-accent bg-accent/5" : "text-muted-foreground hover:text-accent hover:bg-slate-50"}`}
+                href="/"
+                className={`relative h-full flex items-center px-0.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                  location === "/" ? "text-[#CDD9E5]" : "text-[#ADBAC7] hover:text-[#CDD9E5]"
+                }`}
               >
-                <ShieldAlert className="w-4 h-4" />
-                Admin
+                <span className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-[#2D333B]/80 transition-colors whitespace-nowrap">
+                  <Search className="w-4 h-4 text-[#539BF5] shrink-0" />
+                  {t("browse")}
+                </span>
+                {location === "/" && <NavUnderline />}
               </Link>
-            )}
-          </nav>
+
+              {isAuthenticated && (
+                <Link
+                  href="/dashboard"
+                  className={`relative h-full flex items-center px-0.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                    location === "/dashboard" ? "text-[#CDD9E5]" : "text-[#ADBAC7] hover:text-[#CDD9E5]"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-[#2D333B]/80 transition-colors whitespace-nowrap">
+                    <LayoutDashboard className="w-4 h-4 text-[#3FB950] shrink-0" />
+                    {t("dashboard")}
+                  </span>
+                  {location === "/dashboard" && <NavUnderline />}
+                </Link>
+              )}
+
+              {isAuthenticated && (
+                <Link
+                  href="/pyq-analyzer"
+                  className={`relative h-full flex items-center px-0.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                    location === "/pyq-analyzer" ? "text-[#CDD9E5]" : "text-[#ADBAC7] hover:text-[#CDD9E5]"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-[#2D333B]/80 transition-colors whitespace-nowrap">
+                    <BarChart3 className="w-4 h-4 text-[#B083F0] shrink-0" />
+                    <span className="hidden xl:inline">{t("pyqAnalyzer")}</span>
+                    <span className="xl:hidden">PYQ AI</span>
+                  </span>
+                  {location === "/pyq-analyzer" && <NavUnderline />}
+                </Link>
+              )}
+
+              {/* Sections Dropdown */}
+              <div className="relative h-full flex items-center">
+                <button
+                  onClick={() => setSectionsOpen(!sectionsOpen)}
+                  className={`relative h-full flex items-center px-0.5 text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    isSectionActive ? "text-[#CDD9E5]" : "text-[#ADBAC7] hover:text-[#CDD9E5]"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-[#2D333B]/80 transition-colors whitespace-nowrap">
+                    <Layers className="w-4 h-4 text-[#E3B341] shrink-0" />
+                    {t("sections")}
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-[#768390] transition-transform duration-150 ${
+                        sectionsOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </span>
+                  {isSectionActive && <NavUnderline />}
+                </button>
+                <AnimatePresence>
+                  {sectionsOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                      transition={{ duration: 0.14, ease: "easeOut" }}
+                      className="absolute top-[calc(100%-4px)] left-0 z-50"
+                    >
+                      <div className="fixed inset-0 -z-10" onClick={() => setSectionsOpen(false)} />
+                      <div className="w-64 bg-[#22272E] rounded-lg border border-[#444C56] shadow-xl shadow-black/40 p-1.5 relative">
+                        {SECTIONS.map((s) => {
+                          const Icon = s.icon;
+                          const active = location === s.href;
+                          return (
+                            <Link
+                              key={s.href}
+                              href={s.href}
+                              onClick={() => setSectionsOpen(false)}
+                              className={`flex items-center justify-between gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                                active
+                                  ? "bg-[#2D333B] text-[#CDD9E5]"
+                                  : "text-[#ADBAC7] hover:bg-[#2D333B] hover:text-[#CDD9E5]"
+                              }`}
+                            >
+                              <span className="flex items-center gap-2.5">
+                                <Icon className={`w-4 h-4 shrink-0 ${s.color}`} />
+                                <span>{s.label}</span>
+                              </span>
+                              <span className={`w-2 h-2 rounded-full ${s.dot} opacity-80`} />
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {isAuthenticated && (
+                <>
+                  <Link
+                    href="/upload"
+                    className={`relative h-full flex items-center px-0.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                      location === "/upload" ? "text-[#CDD9E5]" : "text-[#ADBAC7] hover:text-[#CDD9E5]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-[#2D333B]/80 transition-colors whitespace-nowrap">
+                      <Upload className="w-4 h-4 text-[#3FB950] shrink-0" />
+                      {t("upload")}
+                    </span>
+                    {location === "/upload" && <NavUnderline />}
+                  </Link>
+                  <Link
+                    href="/bookmarks"
+                    className={`relative h-full hidden xl:flex items-center px-0.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                      location === "/bookmarks" ? "text-[#CDD9E5]" : "text-[#ADBAC7] hover:text-[#CDD9E5]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-[#2D333B]/80 transition-colors whitespace-nowrap">
+                      <Bookmark className="w-4 h-4 text-[#E3B341] shrink-0" />
+                      {t("bookmarks")}
+                    </span>
+                    {location === "/bookmarks" && <NavUnderline />}
+                  </Link>
+                </>
+              )}
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className={`relative h-full flex items-center px-0.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                    location.startsWith("/admin") ? "text-[#F47067]" : "text-[#ADBAC7] hover:text-[#F47067]"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-[#2D333B]/80 transition-colors whitespace-nowrap">
+                    <ShieldAlert className="w-4 h-4 text-[#F47067] shrink-0" />
+                    {t("admin")}
+                  </span>
+                  {location.startsWith("/admin") && <NavUnderline />}
+                </Link>
+              )}
+            </nav>
+          </div>
 
           {/* Desktop Right */}
-          <div className="hidden md:flex items-center gap-3 shrink-0">
+          <div className="hidden lg:flex items-center gap-2 shrink-0 relative z-10">
+            {/* Language Toggle EN / मराठी */}
+            <button
+              type="button"
+              onClick={() => setLang(lang === "en" ? "mr" : "en")}
+              title="Switch language (English / मराठी)"
+              className="h-9 px-2.5 rounded-md border border-[#444C56] bg-[#2D333B] text-xs font-medium text-[#ADBAC7] hover:text-[#CDD9E5] hover:border-[#539BF5] transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              <Languages className="w-3.5 h-3.5 text-[#539BF5]" />
+              {lang === "en" ? "EN" : "मराठी"}
+            </button>
+
             {isAuthenticated ? (
               <>
+                {/* Notifications */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setNotifOpen(!notifOpen)}
+                    aria-label="Notifications"
+                    className="relative h-9 w-9 rounded-md border border-[#444C56] bg-[#2D333B] text-[#ADBAC7] hover:text-[#CDD9E5] hover:border-[#539BF5] flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <Bell className="w-4 h-4" />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#F78166] text-[#1C2128] text-[10px] font-bold flex items-center justify-center">
+                        {unreadCount}
+                      </span>
+                    )}
+                  </button>
+                  {notifOpen && (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setNotifOpen(false)} />
+                      <div className="absolute right-0 mt-2 w-80 bg-[#22272E] border border-[#444C56] rounded-lg shadow-xl shadow-black/40 z-50 overflow-hidden">
+                        <div className="px-3.5 py-2.5 border-b border-[#373E47] flex items-center justify-between">
+                          <span className="text-xs font-semibold text-[#CDD9E5]">Notifications</span>
+                          {unreadCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={markAllRead}
+                              className="text-[11px] text-[#539BF5] hover:underline cursor-pointer"
+                            >
+                              Mark all read
+                            </button>
+                          )}
+                        </div>
+                        <div className="max-h-64 overflow-y-auto divide-y divide-[#373E47]">
+                          {notifications.length === 0 ? (
+                            <p className="p-4 text-xs text-[#768390] text-center">No notifications yet.</p>
+                          ) : (
+                            notifications.slice(0, 8).map((n) => (
+                              <Link
+                                key={n.id}
+                                href={n.link || "/dashboard"}
+                                onClick={() => setNotifOpen(false)}
+                                className={`block px-3.5 py-2.5 text-xs hover:bg-[#2D333B] transition-colors ${
+                                  n.isRead ? "text-[#768390]" : "text-[#CDD9E5] bg-[#539BF5]/5"
+                                }`}
+                              >
+                                <p className="leading-snug">{n.message}</p>
+                              </Link>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
                 <Link href="/profile">
-                  <div className="flex items-center gap-2 cursor-pointer group">
-                    <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm border border-primary/20 group-hover:bg-primary group-hover:text-white transition-colors">
-                      {user?.name?.charAt(0).toUpperCase() || "U"}
+                  <div className="flex items-center gap-2 px-2 py-1 rounded-md border border-transparent hover:border-[#444C56] hover:bg-[#2D333B] cursor-pointer transition-colors">
+                    <div className="relative">
+                      <div className="w-7 h-7 rounded-full bg-[#2D333B] text-[#539BF5] flex items-center justify-center font-semibold text-xs border border-[#444C56]">
+                        {user?.name?.charAt(0).toUpperCase() || "U"}
+                      </div>
+                      <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#3FB950] border-2 border-[#22272E]" />
                     </div>
-                    <div className="hidden lg:block text-sm">
-                      <p className="font-semibold text-foreground leading-none">
+                    <div className="hidden xl:block text-left">
+                      <p className="text-sm font-medium text-[#CDD9E5] leading-none truncate max-w-[120px]">
                         {user?.name}
                       </p>
-                      <p className="text-xs text-muted-foreground mt-0.5 capitalize">
-                        {user?.role}
+                      <p className="text-[11px] text-[#768390] mt-0.5 capitalize">
+                        {user?.role?.replace("_", " ")}
                       </p>
                     </div>
                   </div>
                 </Link>
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="icon"
                   onClick={() => logout()}
-                  title="Logout"
+                  title={t("logout")}
+                  className="border-[#444C56] bg-[#2D333B] hover:border-[#E5534B]/50 hover:text-[#F47067]"
                 >
-                  <LogOut className="w-4 h-4 text-muted-foreground" />
+                  <LogOut className="w-4 h-4" />
                 </Button>
               </>
             ) : (
               <>
                 <Button variant="ghost" onClick={() => setLocation("/login")}>
-                  Log in
+                  {t("login")}
                 </Button>
                 <Button onClick={() => setLocation("/register")}>
-                  Sign up
+                  {t("signup")}
                 </Button>
               </>
             )}
           </div>
 
-          {/* Mobile Right */}
-          <div className="flex md:hidden items-center gap-2">
+          {/* Mobile & Tablet Right */}
+          <div className="flex lg:hidden items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setLang(lang === "en" ? "mr" : "en")}
+              className="px-2 py-1.5 rounded-md border border-[#444C56] bg-[#2D333B] text-[11px] font-medium text-[#ADBAC7]"
+            >
+              {lang === "en" ? "EN" : "मर"}
+            </button>
             {isAuthenticated && (
               <Link href="/profile">
-                <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm border border-primary/20">
-                  {user?.name?.charAt(0).toUpperCase() || "U"}
+                <div className="relative">
+                  <div className="w-8 h-8 rounded-full bg-[#2D333B] text-[#539BF5] flex items-center justify-center font-semibold text-xs border border-[#444C56]">
+                    {user?.name?.charAt(0).toUpperCase() || "U"}
+                  </div>
+                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#3FB950] border-2 border-[#22272E]" />
                 </div>
               </Link>
             )}
-            <button
+            <motion.button
+              whileTap={{ scale: 0.92 }}
               onClick={() => setMobileMenuOpen(true)}
-              className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors"
+              aria-label="Open menu"
+              className="p-2 rounded-md border border-[#444C56] bg-[#2D333B] text-[#ADBAC7] hover:text-[#CDD9E5] transition-colors cursor-pointer"
             >
               <Menu className="w-5 h-5" />
-            </button>
+            </motion.button>
           </div>
         </div>
       </header>
@@ -244,7 +440,7 @@ export function Layout({ children }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm md:hidden"
+              className="fixed inset-0 z-50 bg-[#1C2128]/75 lg:hidden"
               onClick={closeMobileMenu}
             />
 
@@ -252,103 +448,124 @@ export function Layout({ children }) {
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="fixed right-0 top-0 bottom-0 z-50 w-72 bg-white shadow-2xl md:hidden flex flex-col overflow-y-auto"
+              transition={{ type: "spring", damping: 28, stiffness: 320 }}
+              className="fixed right-0 top-0 bottom-0 z-50 w-72 bg-[#22272E] border-l border-[#444C56] lg:hidden flex flex-col overflow-y-auto"
             >
-              <div className="flex items-center justify-between p-4 border-b shrink-0">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center text-white">
-                    <BookOpen className="w-5 h-5" />
+              <div className="flex items-center justify-between p-4 border-b border-[#444C56] shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-md bg-[#2D333B] border border-[#444C56] flex items-center justify-center text-[#3FB950]">
+                    <BookOpen className="w-4 h-4" />
                   </div>
-                  <span className="font-display font-bold text-lg">
+                  <span className="font-semibold text-base text-[#CDD9E5]">
                     EduShare
                   </span>
                 </div>
                 <button
                   onClick={closeMobileMenu}
-                  className="p-2 rounded-lg text-slate-500 hover:bg-slate-100"
+                  aria-label="Close menu"
+                  className="p-1.5 rounded-md text-[#768390] hover:text-[#CDD9E5] hover:bg-[#2D333B] transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {isAuthenticated && (
-                <div className="px-4 py-3 bg-slate-50 border-b shrink-0">
-                  <p className="font-semibold text-slate-900">{user?.name}</p>
-                  <p className="text-sm text-muted-foreground">{user?.email}</p>
-                  <span className="inline-block mt-1 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium capitalize">
-                    {user?.role}
+                <div className="px-4 py-3 bg-[#1C2128] border-b border-[#444C56] shrink-0 gh-dot-grid">
+                  <p className="font-semibold text-sm text-[#CDD9E5]">{user?.name}</p>
+                  <p className="text-xs text-[#768390] truncate">{user?.email}</p>
+                  <span className="inline-block mt-1.5 text-[11px] bg-[#539BF5]/15 text-[#539BF5] border border-[#539BF5]/30 px-2 py-0.5 rounded-full font-medium capitalize">
+                    {user?.role?.replace("_", " ")}
                   </span>
                 </div>
               )}
 
-              <nav className="flex-1 p-4 space-y-1">
+              <nav className="flex-1 p-3 space-y-1">
                 {[
-                  { href: "/", label: "Browse All", icon: Search },
+                  { href: "/", label: t("browse"), icon: Search, color: "text-[#539BF5]" },
                   ...(isAuthenticated
                     ? [
-                        { href: "/upload", label: "Upload", icon: Upload },
-                        {
-                          href: "/bookmarks",
-                          label: "Bookmarks",
-                          icon: Bookmark,
-                        },
-                        { href: "/profile", label: "Profile", icon: UserIcon },
+                        { href: "/dashboard", label: t("dashboard"), icon: LayoutDashboard, color: "text-[#3FB950]" },
+                        { href: "/pyq-analyzer", label: t("pyqAnalyzer"), icon: BarChart3, color: "text-[#B083F0]" },
+                        { href: "/upload", label: t("upload"), icon: Upload, color: "text-[#3FB950]" },
+                        { href: "/bookmarks", label: t("bookmarks"), icon: Bookmark, color: "text-[#E3B341]" },
+                        { href: "/profile", label: "Profile", icon: UserIcon, color: "text-[#539BF5]" },
                       ]
                     : []),
                   ...(isAdmin
-                    ? [{ href: "/admin", label: "Admin", icon: ShieldAlert }]
+                    ? [{ href: "/admin", label: t("admin"), icon: ShieldAlert, color: "text-[#F47067]" }]
                     : []),
-                ].map((link) => {
+                ].map((link, idx) => {
                   const Icon = link.icon;
                   const isActive = location === link.href;
                   return (
-                    <Link
+                    <motion.div
                       key={link.href}
-                      href={link.href}
-                      onClick={closeMobileMenu}
-                      className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${isActive ? "bg-primary/10 text-primary" : "text-slate-700 hover:bg-slate-100"}`}
+                      initial={{ opacity: 0, x: 14 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: idx * 0.03, duration: 0.18 }}
+                      whileTap={{ scale: 0.97 }}
                     >
-                      <Icon className="w-5 h-5 shrink-0" />
-                      {link.label}
-                    </Link>
+                      <Link
+                        href={link.href}
+                        onClick={closeMobileMenu}
+                        className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors border ${
+                          isActive
+                            ? "bg-[#2D333B] text-[#CDD9E5] border-[#444C56] border-l-2 border-l-[#F78166]"
+                            : "border-transparent text-[#ADBAC7] hover:bg-[#2D333B] hover:text-[#CDD9E5]"
+                        }`}
+                      >
+                        <Icon className={`w-4 h-4 shrink-0 ${link.color}`} />
+                        {link.label}
+                      </Link>
+                    </motion.div>
                   );
                 })}
 
                 {/* Sections Group */}
-                <div className="pt-2">
-                  <p className="px-4 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    Sections
+                <div className="pt-3 mt-2 border-t border-[#373E47]">
+                  <p className="px-3 py-1.5 text-[11px] font-semibold text-[#768390] uppercase tracking-wider">
+                    {t("sections")}
                   </p>
-                  {SECTIONS.map((s) => {
+                  {SECTIONS.map((s, idx) => {
                     const Icon = s.icon;
                     const isActive = location === s.href;
                     return (
-                      <Link
+                      <motion.div
                         key={s.href}
-                        href={s.href}
-                        onClick={closeMobileMenu}
-                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${isActive ? "bg-primary/10 text-primary" : "text-slate-700 hover:bg-slate-100"}`}
+                        initial={{ opacity: 0, x: 14 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.12 + idx * 0.03, duration: 0.18 }}
+                        whileTap={{ scale: 0.97 }}
                       >
-                        <Icon className={`w-5 h-5 shrink-0 ${s.color}`} />
-                        {s.label}
-                      </Link>
+                        <Link
+                          href={s.href}
+                          onClick={closeMobileMenu}
+                          className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors border ${
+                            isActive
+                              ? "bg-[#2D333B] text-[#CDD9E5] border-[#444C56] border-l-2 border-l-[#F78166]"
+                              : "border-transparent text-[#ADBAC7] hover:bg-[#2D333B] hover:text-[#CDD9E5]"
+                          }`}
+                        >
+                          <Icon className={`w-4 h-4 shrink-0 ${s.color}`} />
+                          {s.label}
+                        </Link>
+                      </motion.div>
                     );
                   })}
                 </div>
               </nav>
 
-              <div className="p-4 border-t shrink-0">
+              <div className="p-3 border-t border-[#444C56] shrink-0">
                 {isAuthenticated ? (
                   <button
                     onClick={() => {
                       logout();
                       closeMobileMenu();
                     }}
-                    className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm font-semibold text-destructive hover:bg-destructive/10 transition-colors"
+                    className="flex items-center gap-3 w-full px-3 py-2.5 rounded-md text-sm font-medium text-[#F47067] hover:bg-[#E5534B]/15 transition-colors"
                   >
-                    <LogOut className="w-5 h-5" />
-                    Log out
+                    <LogOut className="w-4 h-4" />
+                    {t("logout")}
                   </button>
                 ) : (
                   <div className="space-y-2">
@@ -359,7 +576,7 @@ export function Layout({ children }) {
                         closeMobileMenu();
                       }}
                     >
-                      Log in
+                      {t("login")}
                     </Button>
                     <Button
                       variant="outline"
@@ -369,7 +586,7 @@ export function Layout({ children }) {
                         closeMobileMenu();
                       }}
                     >
-                      Sign up
+                      {t("signup")}
                     </Button>
                   </div>
                 )}
@@ -380,18 +597,18 @@ export function Layout({ children }) {
       </AnimatePresence>
 
       {/* Main */}
-      <main className="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-4 md:p-6 lg:p-8">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
         {children}
       </main>
 
       {/* Mobile Bottom Nav */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-border/40 md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[#22272E] border-t border-[#444C56] md:hidden">
         <div className="flex items-center justify-around h-16 px-1">
           {[
             { href: "/", icon: Home, label: "Home" },
-            { href: "/pyq", icon: FileQuestion, label: "PYQ" },
-            { href: "/assignments", icon: ClipboardList, label: "Assignments" },
-            { href: "/papers", icon: Layers, label: "Papers" },
+            { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+            { href: "/pyq-analyzer", icon: BarChart3, label: "PYQ AI" },
+            { href: "/upload", icon: Upload, label: "Upload" },
             ...(isAuthenticated
               ? [{ href: "/profile", icon: UserIcon, label: "Profile" }]
               : [{ href: "/login", icon: UserIcon, label: "Login" }]),
@@ -402,12 +619,28 @@ export function Layout({ children }) {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors ${isActive ? "text-primary" : "text-slate-400"}`}
+                className="relative flex-1 flex justify-center h-full items-center"
               >
-                <Icon className="w-5 h-5 shrink-0" />
-                <span className="text-[10px] font-medium truncate max-w-[52px] text-center">
-                  {link.label}
-                </span>
+                <motion.div
+                  whileTap={{ scale: 0.9 }}
+                  className={`relative flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-md transition-colors ${
+                    isActive
+                      ? "text-[#CDD9E5] bg-[#2D333B]"
+                      : "text-[#768390] hover:text-[#ADBAC7]"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="gh-mobile-bottom-bar"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute -top-[9px] left-2 right-2 h-[2px] rounded-full bg-[#F78166]"
+                    />
+                  )}
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-[#539BF5]" : ""}`} />
+                  <span className="text-[10px] font-medium truncate max-w-[56px] text-center">
+                    {link.label}
+                  </span>
+                </motion.div>
               </Link>
             );
           })}
@@ -416,20 +649,21 @@ export function Layout({ children }) {
 
       <div className="h-16 md:hidden" />
 
-      <footer className="bg-white border-t py-6 mt-auto hidden md:block">
-        <div className="container mx-auto px-4 text-center text-muted-foreground text-sm">
-          <div className="flex items-center justify-center gap-2 mb-3">
-            <Library className="w-4 h-4 text-primary" />
-            <span className="font-display font-bold text-base text-foreground">
-              EduShare
-            </span>
+      <footer className="bg-[#1C2128] border-t border-[#444C56] py-6 mt-auto hidden md:block">
+        <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[#768390] text-xs">
+          <div className="flex items-center gap-2">
+            <Library className="w-4 h-4 text-[#539BF5]" />
+            <span className="font-semibold text-sm text-[#ADBAC7]">EduShare</span>
+            <span className="text-[#444C56]">•</span>
+            <span>Maharashtra Student Academic Resource Platform</span>
           </div>
-          <p>
-            © {new Date().getFullYear()} College Resource Sharing Platform. All
-            rights reserved.
-          </p>
+          <p>© {new Date().getFullYear()} EduShare. All rights reserved.</p>
         </div>
       </footer>
+
+      {isAuthenticated && !location.startsWith("/ai-chat") && (
+        <AiChatbot resourceId={activeResourceId} />
+      )}
     </div>
   );
 }

@@ -8,6 +8,7 @@
     "./schema": "./src/schema/index.js"
   },
   "scripts": {
+    "migrate": "node --env-file=../../.env ./src/migrate.js",
     "push": "drizzle-kit push --config ./drizzle.config.js",
     "push-force": "drizzle-kit push --force --config ./drizzle.config.js"
   },

@@ -1,7 +1,9 @@
 import { Router } from "express";
-import { db, usersTable, resourcesTable, collegesTable } from "@workspace/db";
+import { db, usersTable, resourcesTable, collegesTable, likesTable } from "@workspace/db";
 import { eq, sql, desc } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth.js";
+import { validateRequest } from "../middleware/validate.js";
+import { UpdateUserProfileBody, GetUserResourcesParams, GetUserProfilePublicParams } from "@workspace/api-zod";
 
 const router = Router();
 
@@ -10,11 +12,10 @@ router.get("/profile", requireAuth, async (req, res) => {
     const [user] = await db
       .select()
       .from(usersTable)
-      .where(eq(usersTable.id, req.session.userId))
+      .where(eq(usersTable.id, req.user.id))
       .limit(1);
     if (!user) {
-      res.status(404).json({ error: "Not found", message: "User not found" });
-      return;
+      return res.status(404).json({ error: "Not found", message: "User not found" });
     }
 
     let collegeName = null;
@@ -43,22 +44,21 @@ router.get("/profile", requireAuth, async (req, res) => {
       role: user.role,
       branch: user.branch,
       semester: user.semester,
+      course: user.course || null,
+      universityId: user.universityId || null,
       collegeId: user.collegeId,
       collegeName,
+      bio: user.bio || null,
+      languagePreference: user.languagePreference || "en",
       uploadCount: Number(uploadCount),
       downloadCount: Number(downloadCount),
       createdAt: user.createdAt,
     });
   } catch (err) {
     console.error(err);
-    res
-      .status(500)
-      .json({ error: "Server error", message: "Failed to get profile" });
+    res.status(500).json({ error: "Server error", message: "Failed to get profile" });
   }
 });
-
-import { validateRequest } from "../middleware/validate.js";
-import { UpdateUserProfileBody, GetUserResourcesParams, GetUserProfilePublicParams } from "@workspace/api-zod";
 
 router.put("/profile", requireAuth, validateRequest({ body: UpdateUserProfileBody }), async (req, res) => {
   try {
@@ -70,8 +70,12 @@ router.put("/profile", requireAuth, validateRequest({ body: UpdateUserProfileBod
         branch: branch ?? undefined,
         semester: semester != null ? Number(semester) : undefined,
         collegeId: collegeId != null ? Number(collegeId) : undefined,
+        course: req.body.course !== undefined ? req.body.course : undefined,
+        universityId: req.body.universityId !== undefined ? (req.body.universityId ? Number(req.body.universityId) : null) : undefined,
+        bio: req.body.bio !== undefined ? req.body.bio : undefined,
+        languagePreference: ["en", "mr"].includes(req.body.languagePreference) ? req.body.languagePreference : undefined,
       })
-      .where(eq(usersTable.id, req.session.userId))
+      .where(eq(usersTable.id, req.user.id))
       .returning();
 
     let collegeName = null;
@@ -100,32 +104,50 @@ router.put("/profile", requireAuth, validateRequest({ body: UpdateUserProfileBod
       role: user.role,
       branch: user.branch,
       semester: user.semester,
+      course: user.course || null,
+      universityId: user.universityId || null,
       collegeId: user.collegeId,
       collegeName,
+      bio: user.bio || null,
+      languagePreference: user.languagePreference || "en",
       uploadCount: Number(uploadCount),
       downloadCount: Number(downloadCount),
       createdAt: user.createdAt,
     });
   } catch (err) {
     console.error(err);
-    res
-      .status(500)
-      .json({ error: "Server error", message: "Failed to update profile" });
+    res.status(500).json({ error: "Server error", message: "Failed to update profile" });
   }
 });
 
 router.get("/:id/resources", validateRequest({ params: GetUserResourcesParams }), async (req, res) => {
   try {
     const userId = Number(req.params.id);
+    const isSelfOrAdmin =
+      req.session?.userId === userId ||
+      req.session?.userRole === "admin" ||
+      req.session?.userRole === "super_admin";
+
     const resources = await db
       .select()
       .from(resourcesTable)
       .where(eq(resourcesTable.uploaderId, userId))
       .orderBy(desc(resourcesTable.createdAt));
+
+    const visible = isSelfOrAdmin
+      ? resources
+      : resources.filter((r) => r.status === "approved" && !r.isArchived);
+
+    const [uploader] = await db
+      .select({ name: usersTable.name })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .limit(1);
+
     res.json(
-      resources.map((r) => ({
+      visible.map((r) => ({
         ...r,
-        uploaderName: "Unknown",
+        uploaderName: uploader?.name || "Unknown",
         collegeName: null,
         categoryName: null,
         averageRating: null,
@@ -135,9 +157,7 @@ router.get("/:id/resources", validateRequest({ params: GetUserResourcesParams })
     );
   } catch (err) {
     console.error(err);
-    res
-      .status(500)
-      .json({ error: "Server error", message: "Failed to get user resources" });
+    res.status(500).json({ error: "Server error", message: "Failed to get user resources" });
   }
 });
 
@@ -166,8 +186,6 @@ router.get("/:id/profile", validateRequest({ params: GetUserProfilePublicParams 
       .from(resourcesTable)
       .where(eq(resourcesTable.uploaderId, userId));
 
-    const likesTable = (await import("@workspace/db")).likesTable;
-    // Get total likes received on user's resources
     const [{ likesReceived }] = await db
       .select({ likesReceived: sql`count(*)` })
       .from(likesTable)

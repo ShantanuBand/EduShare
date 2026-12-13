@@ -10,6 +10,17 @@ import collegesRouter from "./colleges.js";
 import categoriesRouter from "./categories.js";
 import usersRouter from "./users.js";
 import adminRouter from "./admin.js";
+import likesRouter from "./likes.js";
+import discussionsRouter from "./discussions.js";
+import reportsRouter from "./reports.js";
+import notificationsRouter from "./notifications.js";
+import aiRouter from "./ai.js";
+import uploadRouter from "./upload.js";
+import filesRouter from "./files.js";
+import academicsRouter from "./academics.js";
+import dashboardRouter from "./dashboard.js";
+import pyqRouter from "./pyq.js";
+import resourceRequestsRouter from "./resourceRequests.js";
 
 const router = Router();
 
@@ -19,26 +30,21 @@ router.use("/resources", resourcesRouter);
 router.use("/resources/:id/comments", commentsRouter);
 router.use("/comments", commentDeleteRouter);
 router.use("/resources/:id/rating", ratingsRouter);
+router.use("/resources/:id/like", likesRouter);
 router.use("/bookmarks", bookmarksRouter);
 router.use("/colleges", collegesRouter);
 router.use("/categories", categoriesRouter);
 router.use("/users", usersRouter);
 router.use("/admin", adminRouter);
-
-import likesRouter from "./likes.js";
-import discussionsRouter from "./discussions.js";
-import reportsRouter from "./reports.js";
-import notificationsRouter from "./notifications.js";
-import aiRouter from "./ai.js";
-import uploadRouter from "./upload.js";
-import filesRouter from "./files.js";
-
-router.use("/resources/:id/like", likesRouter);
 router.use("/discussions", discussionsRouter);
 router.use("/reports", reportsRouter);
 router.use("/notifications", notificationsRouter);
 router.use("/ai", aiRouter);
 router.use("/upload", uploadRouter);
 router.use("/files", filesRouter);
+router.use("/academics", academicsRouter);
+router.use("/dashboard", dashboardRouter);
+router.use("/pyq", pyqRouter);
+router.use("/resource-requests", resourceRequestsRouter);
 
 export default router;

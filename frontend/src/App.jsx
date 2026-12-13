@@ -1,9 +1,11 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { I18nProvider } from "@/lib/i18n";
+import { Loader2 } from "lucide-react";
 
-import { AuthProvider } from "@/lib/auth";
 import Home from "@/pages/home";
 import AuthPage from "@/pages/auth";
 import ResourceDetail from "@/pages/resource-detail";
@@ -16,6 +18,8 @@ import PYQPage from "@/pages/pyq";
 import ImportantTopicsPage from "@/pages/important-topics";
 import PapersPage from "@/pages/papers";
 import AiChatPage from "@/pages/ai-chat";
+import DashboardPage from "@/pages/dashboard";
+import PyqAnalyzerPage from "@/pages/pyq-analyzer";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -27,17 +31,13 @@ const queryClient = new QueryClient({
   },
 });
 
-import { useAuth } from "@/lib/auth";
-import { Redirect } from "wouter";
-import { Loader2 } from "lucide-react";
-
 function ProtectedRoute({ component: Component }) {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="flex items-center justify-center min-h-screen bg-[#1C2128]">
+        <Loader2 className="w-7 h-7 animate-spin text-[#539BF5]" />
       </div>
     );
   }
@@ -59,6 +59,8 @@ function Router() {
         <AuthPage mode="register" />
       </Route>
       <Route path="/" component={() => <ProtectedRoute component={Home} />} />
+      <Route path="/dashboard" component={() => <ProtectedRoute component={DashboardPage} />} />
+      <Route path="/pyq-analyzer" component={() => <ProtectedRoute component={PyqAnalyzerPage} />} />
       <Route path="/resource/:id">
         {(params) => <ProtectedRoute component={() => <ResourceDetail params={params} />} />}
       </Route>
@@ -79,14 +81,16 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
-          <Toaster />
-        </TooltipProvider>
-      </AuthProvider>
+      <I18nProvider>
+        <AuthProvider>
+          <TooltipProvider>
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+              <Router />
+            </WouterRouter>
+            <Toaster />
+          </TooltipProvider>
+        </AuthProvider>
+      </I18nProvider>
     </QueryClientProvider>
   );
 }

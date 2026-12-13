@@ -1,30 +1,79 @@
 import { useState, useRef, useEffect } from "react";
 import { Layout } from "@/components/layout";
 import { Card, Button } from "@/components/ui-elements";
-import { Bot, Send, Loader2, Sparkles, FileText, Plus, X, Upload } from "lucide-react";
+import {
+  Bot,
+  Send,
+  Loader2,
+  Sparkles,
+  FileText,
+  Plus,
+  X,
+  Upload,
+  Square,
+  Trash2,
+  MessageSquare,
+  Menu,
+  GraduationCap,
+  BookOpen,
+  Sun,
+  Moon,
+  SlidersHorizontal,
+  Mic,
+  MicOff,
+} from "lucide-react";
 import { useListResources } from "@workspace/api-client-react";
+import { useI18n } from "@/lib/i18n";
+import { useAiChat } from "@/components/ai/useAiChat";
+import { AiMessageContent } from "@/components/ai/AiMessageContent";
+import { AiQuizPanel } from "@/components/ai/AiQuizPanel";
+
+const WELCOME_CARDS = [
+  {
+    title: "Smart Resource Search",
+    prompt: "Show me DBMS notes for semester 4",
+    desc: "Natural-language search across approved PDFs, notes & PYQs",
+    accent: "text-[#539BF5]",
+  },
+  {
+    title: "Exam Preparation",
+    prompt: "Create a 5-day revision plan and important questions for Operating Systems",
+    desc: "Mock questions, flashcards & daily study schedules",
+    accent: "text-[#B083F0]",
+  },
+  {
+    title: "Concept Tutor",
+    prompt: "Explain B+ Trees vs B-Trees with step-by-step insertion example",
+    desc: "Step-by-step explanations, math & code walkthroughs",
+    accent: "text-[#3FB950]",
+  },
+  {
+    title: "App & Contribution Help",
+    prompt: "How do I upload notes and check my saved bookmarks?",
+    desc: "Verified navigation routes & contributor upload guidance",
+    accent: "text-[#E3B341]",
+  },
+];
 
 export default function AiChatPage() {
-  const [selectedResource, setSelectedResource] = useState(null);
+  const { lang } = useI18n();
+  const chat = useAiChat();
+  const [activeTab, setActiveTab] = useState("chat");
+  const [input, setInput] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+
   const dropdownRef = useRef(null);
   const fileInputRef = useRef(null);
+  const messagesEndRef = useRef(null);
+  const recognitionRef = useRef(null);
 
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      role: "assistant",
-      content: "Hi! I'm your AI Study Assistant. Please attach a note if you'd like me to summarize it or generate study questions for you!",
-    },
-  ]);
-  const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  const { data: resourcesData, isLoading: resourcesLoading } = useListResources({ limit: 50 });
 
-  // Fetch some resources so the user can select one
-  const { data: resourcesData, isLoading: resourcesLoading } = useListResources({
-    limit: 50,
-  });
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chat.messages, chat.isStreaming]);
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -39,285 +88,526 @@ export default function AiChatPage() {
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    setIsUploading(true);
     setIsDropdownOpen(false);
-
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/ai/extract-text", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => null);
-        throw new Error(errData?.error || "Failed to extract text");
-      }
-      
-      const data = await res.json();
-      
-      setSelectedResource({
-        id: null,
-        fileId: null,
-        directText: data.text,
-        title: data.fileName,
-        isLocal: true,
-      });
+      await chat.uploadDocument(file);
     } catch (err) {
-      console.error("Failed to upload local file:", err);
-      alert(`Failed to upload file: ${err.message}`);
+      alert(`Failed to process file: ${err.message}`);
     } finally {
-      setIsUploading(false);
-      // Reset input so they can upload the same file again if needed
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
-  const handleSend = async (e) => {
-    if (e) e.preventDefault();
-    if (!input.trim() || isLoading) return;
-
-    const userMessage = input.trim();
+  const handleSend = (e) => {
+    e?.preventDefault();
+    if (!input.trim() || chat.isStreaming) return;
+    const text = input.trim();
     setInput("");
-    
-    setMessages((prev) => [
-      ...prev,
-      { id: Date.now(), role: "user", content: userMessage },
-    ]);
+    chat.sendMessage({ prompt: text, language: lang });
+  };
 
-    setIsLoading(true);
+  const toggleVoiceInput = () => {
+    if (typeof window === "undefined") return;
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return;
 
-    try {
-      const lowerInput = userMessage.toLowerCase();
-      let action = "qa";
-      if (lowerInput.includes("summarize") || lowerInput.includes("summary") || lowerInput.includes("points")) {
-        action = "summarize";
-      } else if (lowerInput.includes("flashcard")) {
-        action = "flashcards";
-      } else if (lowerInput.includes("mcq") || lowerInput.includes("quiz")) {
-        action = "mcq";
-      }
-
-      const res = await fetch("/api/ai/assist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          resourceId: selectedResource?.id ? Number(selectedResource.id) : undefined,
-          fileId: selectedResource?.fileId ? Number(selectedResource.fileId) : undefined,
-          directText: selectedResource?.directText || undefined,
-          documentTitle: selectedResource?.title || undefined,
-          prompt: userMessage,
-          action,
-        }),
-      });
-
-      if (!res.ok) throw new Error("Failed to get response");
-      const data = await res.json();
-      
-      setMessages((prev) => [
-        ...prev,
-        { id: Date.now() + 1, role: "assistant", content: data.response },
-      ]);
-    } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        { id: Date.now() + 1, role: "assistant", content: "Sorry, I couldn't process that request right now." },
-      ]);
-    } finally {
-      setIsLoading(false);
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+      return;
     }
+
+    const rec = new SpeechRec();
+    rec.lang = lang === "mr" ? "mr-IN" : "en-IN";
+    rec.interimResults = false;
+    rec.onresult = (evt) => {
+      const transcript = evt.results?.[0]?.[0]?.transcript || "";
+      if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+    };
+    rec.onend = () => setIsListening(false);
+    rec.onerror = () => setIsListening(false);
+    recognitionRef.current = rec;
+    setIsListening(true);
+    rec.start();
   };
 
-  const sendQuickAction = (text) => {
-    setInput(text);
-    setTimeout(() => {
-      document.getElementById("ai-chat-form")?.dispatchEvent(
-        new Event("submit", { cancelable: true, bubbles: true })
-      );
-    }, 0);
-  };
+  const supportsVoice =
+    typeof window !== "undefined" && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+  const light = chat.lightMode;
+  const lastAssistantIdx = chat.messages.findLastIndex((m) => m.role === "assistant");
+  const totalAttached = chat.selectedResources.length + chat.uploadedDocs.length;
 
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto flex flex-col h-[85vh] py-4">
-        <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-display font-bold text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-8 h-8 text-indigo-600" />
-              AI Study Assistant
-            </h1>
-            <p className="text-slate-600 mt-1">Ask me anything, or attach a document to summarize and generate questions.</p>
+      <div className="max-w-7xl mx-auto flex flex-col h-[calc(100vh-10.5rem)] min-h-[560px]">
+        {/* Top Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((v) => !v)}
+              aria-label="Toggle conversation history"
+              className="lg:hidden p-2 rounded-md border border-[#444C56] bg-[#22272E] text-[#ADBAC7] hover:text-[#CDD9E5] cursor-pointer"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <div className="p-2 bg-[#22272E] border border-[#444C56] rounded-lg text-[#539BF5]">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold text-[#CDD9E5]">
+                AI Study Assistant
+              </h1>
+              <p className="text-xs text-[#768390]">
+                Real-time resource search, RAG document studio, exam prep & navigation guide
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Mode Switch */}
+            <div className="inline-flex rounded-lg border border-[#444C56] bg-[#22272E] p-0.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab("chat")}
+                className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  activeTab === "chat" ? "bg-[#539BF5] text-[#1C2128]" : "text-[#ADBAC7] hover:text-[#CDD9E5]"
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                Chat & RAG
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("quiz")}
+                className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  activeTab === "quiz" ? "bg-[#B083F0] text-[#1C2128]" : "text-[#ADBAC7] hover:text-[#CDD9E5]"
+                }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5" />
+                Exam Prep Quiz
+              </button>
+            </div>
+
+            {/* Personalization Toggle */}
+            <button
+              type="button"
+              onClick={chat.togglePersonalization}
+              title="Toggle personalized recommendations based on your semester & branch"
+              className={`px-2.5 py-1.5 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+                chat.personalizationEnabled
+                  ? "border-[#3FB950]/40 bg-[#3FB950]/10 text-[#3FB950]"
+                  : "border-[#444C56] bg-[#22272E] text-[#768390]"
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">
+                {chat.personalizationEnabled ? "Personalized: On" : "Personalized: Off"}
+              </span>
+            </button>
+
+            {/* Light / Dark Mode Toggle */}
+            <button
+              type="button"
+              onClick={chat.toggleTheme}
+              title={light ? "Switch AI workspace to dark mode" : "Switch AI workspace to light mode"}
+              className="p-2 rounded-md border border-[#444C56] bg-[#22272E] text-[#ADBAC7] hover:text-[#CDD9E5] cursor-pointer"
+            >
+              {light ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            </button>
           </div>
         </div>
 
-        <Card className="flex-1 flex flex-col overflow-hidden border-indigo-100 shadow-xl bg-white">
-          {/* Quick Actions */}
-          <div className="bg-indigo-50/50 p-3 border-b border-indigo-100 flex gap-2 overflow-x-auto shrink-0 scrollbar-hide">
-            <button 
-              onClick={() => sendQuickAction("Please summarize these notes into key points.")}
-              className="text-sm bg-white text-indigo-700 border border-indigo-200 px-4 py-2 rounded-full whitespace-nowrap hover:bg-indigo-50 font-medium transition-colors"
-            >
-              Summarize into points
-            </button>
-            <button 
-              onClick={() => sendQuickAction("Generate 3 MCQs from these notes")}
-              className="text-sm bg-white text-indigo-700 border border-indigo-200 px-4 py-2 rounded-full whitespace-nowrap hover:bg-indigo-50 font-medium transition-colors"
-            >
-              Generate MCQs
-            </button>
-            <button 
-              onClick={() => sendQuickAction("Create some flashcards for me")}
-              className="text-sm bg-white text-indigo-700 border border-indigo-200 px-4 py-2 rounded-full whitespace-nowrap hover:bg-indigo-50 font-medium transition-colors"
-            >
-              Create Flashcards
-            </button>
-          </div>
+        {/* Main Workspace */}
+        <div className="flex-1 flex gap-3 min-h-0 relative">
+          {/* Conversation History Sidebar */}
+          <Card
+            className={`${
+              sidebarOpen ? "fixed inset-y-16 left-0 z-40 w-72 flex" : "hidden"
+            } lg:static lg:flex lg:w-64 shrink-0 flex-col border ${
+              light ? "bg-white border-slate-200 text-slate-800" : "bg-[#22272E] border-[#444C56]"
+            }`}
+          >
+            <div className="p-3 border-b border-[#444C56] flex items-center justify-between gap-2">
+              <Button size="sm" variant="primary" className="flex-1" onClick={chat.startNewConversation}>
+                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                New Chat
+              </Button>
+              {sidebarOpen && (
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(false)}
+                  className="lg:hidden p-1.5 rounded hover:bg-black/10"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
 
-          {/* Chat Messages */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-slate-50/30">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex ${
-                  msg.role === "user" ? "justify-end" : "justify-start"
-                }`}
-              >
-                <div className="flex items-end gap-2 max-w-[85%] sm:max-w-[75%]">
-                  {msg.role === "assistant" && (
-                    <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0 mb-1">
-                      <Bot className="w-5 h-5 text-indigo-600" />
-                    </div>
-                  )}
+            <div className="flex-1 overflow-y-auto p-2 space-y-1">
+              <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider opacity-60">
+                History
+              </p>
+              {chat.conversations.length === 0 ? (
+                <p className="px-2 py-4 text-xs opacity-60 text-center">
+                  Start a conversation to save your study history.
+                </p>
+              ) : (
+                chat.conversations.map((conv) => (
                   <div
-                    className={`rounded-2xl px-5 py-3.5 text-[15px] ${
-                      msg.role === "user"
-                        ? "bg-indigo-600 text-white rounded-br-sm"
-                        : "bg-white border border-slate-200 text-slate-700 rounded-bl-sm shadow-sm"
+                    key={conv.id}
+                    className={`group flex items-center gap-1.5 rounded-md px-2 py-1.5 transition-colors ${
+                      conv.id === chat.activeConversationId
+                        ? "bg-[#539BF5]/15 text-[#539BF5]"
+                        : "hover:bg-[#2D333B]/60"
                     }`}
                   >
-                    <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-            {isLoading && (
-              <div className="flex justify-start">
-                <div className="flex items-end gap-2">
-                  <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0 mb-1">
-                    <Bot className="w-5 h-5 text-indigo-600" />
-                  </div>
-                  <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-5 py-4 shadow-sm">
-                    <Loader2 className="w-5 h-5 text-indigo-400 animate-spin" />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Input Area */}
-          <div className="p-4 bg-white border-t shrink-0 relative">
-            <form id="ai-chat-form" onSubmit={handleSend} className="flex gap-3 items-end">
-              <div className="flex-1 min-h-[48px] rounded-xl border-2 border-slate-200 bg-white ring-offset-background focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/10 transition-all duration-200 flex flex-wrap items-center p-1 gap-1 relative">
-                
-                {/* Hidden File Input */}
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleFileUpload}
-                  className="hidden"
-                  accept=".pdf"
-                />
-
-                {/* Attach Button */}
-                <div className="relative" ref={dropdownRef}>
-                  <button
-                    type="button"
-                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                    className="h-10 w-10 shrink-0 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                  >
-                    <Plus className="w-5 h-5" />
-                  </button>
-                  
-                  {isDropdownOpen && (
-                    <div className="absolute bottom-full left-0 mb-2 w-64 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg z-10 flex flex-col p-1">
-                      <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-100">
-                        Upload
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="text-left px-3 py-2 text-sm text-indigo-600 hover:bg-indigo-50 rounded-lg flex items-start gap-2 transition-colors mb-1 font-medium"
-                      >
-                        <Upload className="w-4 h-4 mt-0.5 shrink-0" />
-                        <span className="truncate">Upload from device...</span>
-                      </button>
-                      
-                      <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider border-t border-slate-100 mt-1">
-                        Select EduShare Document
-                      </div>
-                      {resourcesLoading ? (
-                        <div className="p-3 text-sm text-slate-400 text-center">Loading...</div>
-                      ) : (
-                        resourcesData?.resources?.map((res) => (
-                          <button
-                            key={res.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedResource(res);
-                              setIsDropdownOpen(false);
-                            }}
-                            className="text-left px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg flex items-start gap-2 transition-colors"
-                          >
-                            <FileText className="w-4 h-4 mt-0.5 shrink-0 text-slate-400" />
-                            <span className="truncate">{res.title}</span>
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Selected Resource Pill */}
-                {isUploading ? (
-                  <div className="flex items-center gap-2 bg-slate-50 text-slate-500 border border-slate-200 rounded-lg px-3 py-1.5 text-sm font-medium animate-pulse shrink-0">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Uploading...</span>
-                  </div>
-                ) : selectedResource ? (
-                  <div className="flex items-center gap-1.5 bg-indigo-50 text-indigo-700 border border-indigo-100 rounded-lg px-2.5 py-1.5 text-sm font-medium animate-in zoom-in-95 duration-200 shrink-0 max-w-[200px] sm:max-w-[300px]">
-                    <FileText className="w-4 h-4 shrink-0 opacity-70" />
-                    <span className="truncate">{selectedResource.title}</span>
+                    <MessageSquare className="w-3.5 h-3.5 shrink-0 opacity-75" />
                     <button
                       type="button"
-                      onClick={() => setSelectedResource(null)}
-                      className="shrink-0 p-0.5 hover:bg-indigo-200/50 rounded-md transition-colors"
+                      onClick={() => {
+                        chat.selectConversation(conv.id);
+                        setSidebarOpen(false);
+                      }}
+                      className="flex-1 text-left text-xs truncate cursor-pointer"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      {conv.title}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => chat.deleteConversation(conv.id)}
+                      aria-label="Delete conversation"
+                      className="opacity-0 group-hover:opacity-100 p-0.5 hover:text-[#F47067] transition-opacity cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
                     </button>
                   </div>
-                ) : null}
+                ))
+              )}
+            </div>
 
-                <input
-                  placeholder={selectedResource ? "Ask a question about this document..." : "Ask me to summarize, or quiz you..."}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  className="flex-1 min-w-[120px] h-10 bg-transparent px-3 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none"
-                />
+            {chat.activeConversationId && (
+              <div className="p-2.5 border-t border-[#444C56]">
+                <button
+                  type="button"
+                  onClick={chat.clearCurrentConversation}
+                  className="w-full text-xs py-1.5 rounded border border-[#444C56] hover:border-[#E5534B]/50 hover:text-[#F47067] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Clear messages
+                </button>
               </div>
-              <Button
-                type="submit"
-                disabled={!input.trim() || isLoading}
-                className="bg-indigo-600 hover:bg-indigo-700 px-6 h-12 shrink-0 rounded-xl"
-              >
-                <Send className="w-5 h-5 sm:mr-2" />
-                <span className="hidden sm:inline">Send</span>
-              </Button>
-            </form>
-          </div>
-        </Card>
+            )}
+          </Card>
+
+          {/* Chat / Quiz Card */}
+          <Card
+            className={`flex-1 flex flex-col overflow-hidden border ${
+              light ? "bg-white border-slate-200 text-slate-800" : "bg-[#22272E] border-[#444C56]"
+            }`}
+          >
+            {activeTab === "quiz" ? (
+              <AiQuizPanel
+                selectedResources={chat.selectedResources}
+                uploadedDocs={chat.uploadedDocs}
+                lightMode={light}
+              />
+            ) : (
+              <>
+                {/* Quick Actions Bar */}
+                <div
+                  className={`px-4 py-2 border-b flex gap-2 overflow-x-auto shrink-0 scrollbar-hide ${
+                    light ? "bg-slate-50 border-slate-200" : "bg-[#1C2128] border-[#444C56]"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => chat.sendMessage({ prompt: "Summarize the selected document(s) with page references.", action: "summarize", language: lang })}
+                    className="text-xs bg-[#539BF5]/10 text-[#539BF5] border border-[#539BF5]/30 hover:border-[#539BF5] px-3 py-1 rounded-full whitespace-nowrap font-medium cursor-pointer"
+                  >
+                    Summarize
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => chat.sendMessage({ prompt: "Extract important topics and key definitions from the document.", action: "important_topics", language: lang })}
+                    className="text-xs bg-[#3FB950]/10 text-[#3FB950] border border-[#3FB950]/30 hover:border-[#3FB950] px-3 py-1 rounded-full whitespace-nowrap font-medium cursor-pointer"
+                  >
+                    Key Topics & Definitions
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => chat.sendMessage({ prompt: "Generate concise revision notes from these materials.", action: "revision_notes", language: lang })}
+                    className="text-xs bg-[#39C5CF]/10 text-[#39C5CF] border border-[#39C5CF]/30 hover:border-[#39C5CF] px-3 py-1 rounded-full whitespace-nowrap font-medium cursor-pointer"
+                  >
+                    Revision Notes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => chat.sendMessage({ prompt: "Create 6 flashcards (Q: / A:) for quick revision.", action: "flashcards", language: lang })}
+                    className="text-xs bg-[#B083F0]/10 text-[#B083F0] border border-[#B083F0]/30 hover:border-[#B083F0] px-3 py-1 rounded-full whitespace-nowrap font-medium cursor-pointer"
+                  >
+                    Flashcards
+                  </button>
+                  {totalAttached >= 2 && (
+                    <button
+                      type="button"
+                      onClick={() => chat.sendMessage({ prompt: "Compare the attached study resources and highlight unique topics.", action: "compare", language: lang })}
+                      className="text-xs bg-[#E3B341]/15 text-[#E3B341] border border-[#E3B341]/40 px-3 py-1 rounded-full whitespace-nowrap font-medium cursor-pointer"
+                    >
+                      Compare Selected ({totalAttached})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => chat.sendMessage({ prompt: "Build a daily study schedule and personalized revision plan for my semester.", action: "study_plan", language: lang })}
+                    className="text-xs bg-[#F78166]/10 text-[#F78166] border border-[#F78166]/30 px-3 py-1 rounded-full whitespace-nowrap font-medium cursor-pointer"
+                  >
+                    Study Plan
+                  </button>
+                </div>
+
+                {/* Chat Messages */}
+                <div className={`flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 ${light ? "bg-slate-50/70" : "bg-[#1C2128]"}`}>
+                  {chat.messages.length <= 1 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-2">
+                      {WELCOME_CARDS.map((card) => (
+                        <button
+                          key={card.title}
+                          type="button"
+                          onClick={() => chat.sendMessage({ prompt: card.prompt, language: lang })}
+                          className={`text-left p-3.5 rounded-lg border transition-colors cursor-pointer ${
+                            light
+                              ? "bg-white border-slate-200 hover:border-blue-400 text-slate-700"
+                              : "bg-[#22272E] border-[#444C56] hover:border-[#539BF5] text-[#ADBAC7]"
+                          }`}
+                        >
+                          <p className={`text-xs font-semibold ${card.accent}`}>{card.title}</p>
+                          <p className={`text-sm font-medium mt-0.5 ${light ? "text-slate-900" : "text-[#CDD9E5]"}`}>
+                            {card.prompt}
+                          </p>
+                          <p className="text-xs opacity-70 mt-1">{card.desc}</p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {chat.messages.map((msg, idx) => (
+                    <div
+                      key={msg.id}
+                      className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                    >
+                      <div className="flex items-end gap-2.5 max-w-[92%] sm:max-w-[82%]">
+                        {msg.role === "assistant" && (
+                          <div className="w-7 h-7 rounded-md bg-[#22272E] border border-[#444C56] flex items-center justify-center shrink-0 mb-0.5 text-[#539BF5]">
+                            <Bot className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div
+                          className={`rounded-lg px-4 py-3 text-sm ${
+                            msg.role === "user"
+                              ? light
+                                ? "bg-blue-600 text-white"
+                                : "bg-[#539BF5]/15 border border-[#539BF5]/40 text-[#CDD9E5]"
+                              : light
+                                ? "bg-white border border-slate-200 text-slate-800 shadow-sm"
+                                : "bg-[#22272E] border border-[#444C56] text-[#ADBAC7]"
+                          }`}
+                        >
+                          {msg.role === "user" ? (
+                            <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+                          ) : (
+                            <AiMessageContent
+                              message={msg}
+                              isLastAssistant={idx === lastAssistantIdx}
+                              isStreaming={chat.isStreaming && idx === lastAssistantIdx}
+                              lightMode={light}
+                              onRegenerate={chat.regenerateLast}
+                              onFollowUpClick={(q) => chat.sendMessage({ prompt: q, language: lang })}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  {chat.isStreaming && (
+                    <div className="flex items-center gap-2.5 text-xs text-[#539BF5]">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>{chat.statusLabel || "Streaming response..."}</span>
+                      <button
+                        type="button"
+                        onClick={chat.stopGenerating}
+                        className="ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#E5534B]/15 text-[#F47067] border border-[#E5534B]/40 cursor-pointer"
+                      >
+                        <Square className="w-3 h-3 fill-current" />
+                        Stop generating
+                      </button>
+                    </div>
+                  )}
+                  <div ref={messagesEndRef} />
+                </div>
+
+                {/* Composer Area */}
+                <div
+                  className={`p-3 sm:p-4 border-t shrink-0 relative ${
+                    light ? "bg-white border-slate-200" : "bg-[#22272E] border-[#444C56]"
+                  }`}
+                >
+                  <form id="ai-chat-form" onSubmit={handleSend} className="flex gap-2 items-end">
+                    <div
+                      className={`flex-1 min-h-[44px] rounded-lg border focus-within:border-[#539BF5] focus-within:ring-2 focus-within:ring-[#539BF5]/25 transition-colors flex flex-wrap items-center p-1 gap-1 relative ${
+                        light ? "bg-slate-50 border-slate-300" : "bg-[#1C2128] border-[#444C56]"
+                      }`}
+                    >
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleFileUpload}
+                        className="hidden"
+                        accept=".pdf,.txt,.md"
+                      />
+
+                      {/* Attach Dropdown */}
+                      <div className="relative" ref={dropdownRef}>
+                        <button
+                          type="button"
+                          onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                          aria-label="Attach document"
+                          className="h-9 w-9 shrink-0 flex items-center justify-center text-[#768390] hover:text-[#539BF5] hover:bg-[#2D333B]/40 rounded-md transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-4 h-4" />
+                        </button>
+
+                        {isDropdownOpen && (
+                          <div className="absolute bottom-full left-0 mb-2 w-72 max-h-64 overflow-y-auto bg-[#22272E] border border-[#444C56] rounded-lg shadow-xl shadow-black/40 z-30 flex flex-col p-1.5">
+                            <div className="px-2.5 py-1 text-[11px] font-semibold text-[#768390] uppercase tracking-wider border-b border-[#373E47]">
+                              Upload Study File (PDF, TXT, MD)
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              className="text-left px-2.5 py-2 text-xs sm:text-sm text-[#539BF5] hover:bg-[#2D333B] rounded-md flex items-center gap-2 transition-colors my-1 font-medium cursor-pointer"
+                            >
+                              <Upload className="w-4 h-4 shrink-0" />
+                              <span className="truncate">Upload from device...</span>
+                            </button>
+
+                            <div className="px-2.5 py-1 text-[11px] font-semibold text-[#768390] uppercase tracking-wider border-t border-[#373E47]">
+                              Attach EduShare Resource (up to 3)
+                            </div>
+                            {resourcesLoading ? (
+                              <div className="p-3 text-xs text-[#768390] text-center">Loading...</div>
+                            ) : (
+                              resourcesData?.resources?.map((res) => (
+                                <button
+                                  key={res.id}
+                                  type="button"
+                                  onClick={() => {
+                                    chat.setSelectedResources((prev) =>
+                                      prev.some((x) => x.id === res.id) ? prev : [...prev.slice(-2), res],
+                                    );
+                                    setIsDropdownOpen(false);
+                                  }}
+                                  className="text-left px-2.5 py-1.5 text-xs text-[#ADBAC7] hover:bg-[#2D333B] hover:text-[#CDD9E5] rounded-md flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                  <FileText className="w-3.5 h-3.5 shrink-0 text-[#768390]" />
+                                  <span className="truncate">{res.title}</span>
+                                </button>
+                              ))
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Attached Resource & Document Pills */}
+                      {chat.isUploading && (
+                        <div className="flex items-center gap-1.5 bg-[#2D333B] text-[#768390] border border-[#444C56] rounded-md px-2.5 py-1 text-xs animate-pulse shrink-0">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Indexing...</span>
+                        </div>
+                      )}
+
+                      {chat.uploadedDocs.map((doc) => (
+                        <div
+                          key={doc.documentId}
+                          className="flex items-center gap-1.5 bg-[#39C5CF]/15 text-[#39C5CF] border border-[#39C5CF]/30 rounded-md px-2.5 py-1 text-xs font-medium shrink-0 max-w-[200px]"
+                        >
+                          <FileText className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{doc.fileName}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              chat.setUploadedDocs((prev) => prev.filter((x) => x.documentId !== doc.documentId))
+                            }
+                            className="shrink-0 p-0.5 hover:bg-[#39C5CF]/20 rounded cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+
+                      {chat.selectedResources.map((res) => (
+                        <div
+                          key={res.id}
+                          className="flex items-center gap-1.5 bg-[#539BF5]/15 text-[#539BF5] border border-[#539BF5]/30 rounded-md px-2.5 py-1 text-xs font-medium shrink-0 max-w-[200px]"
+                        >
+                          <FileText className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{res.title}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              chat.setSelectedResources((prev) => prev.filter((x) => x.id !== res.id))
+                            }
+                            className="shrink-0 p-0.5 hover:bg-[#539BF5]/20 rounded cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+
+                      <input
+                        placeholder={
+                          totalAttached > 0
+                            ? "Ask about attached document(s), compare, or quiz..."
+                            : "Ask a study question, search notes (e.g. DBMS Sem 4), or get app help..."
+                        }
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                        className={`flex-1 min-w-[140px] h-9 bg-transparent px-2 text-sm focus:outline-none ${
+                          light ? "text-slate-900 placeholder:text-slate-400" : "text-[#CDD9E5] placeholder:text-[#768390]"
+                        }`}
+                      />
+
+                      {supportsVoice && (
+                        <button
+                          type="button"
+                          onClick={toggleVoiceInput}
+                          aria-label={isListening ? "Stop voice input" : "Voice input"}
+                          className={`h-8 w-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                            isListening ? "bg-[#E5534B]/20 text-[#F47067]" : "text-[#768390] hover:text-[#539BF5]"
+                          }`}
+                        >
+                          {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                        </button>
+                      )}
+                    </div>
+
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      disabled={!input.trim() || chat.isStreaming}
+                      className="px-4 sm:px-5 h-11 shrink-0"
+                    >
+                      <Send className="w-4 h-4 sm:mr-1.5" />
+                      <span className="hidden sm:inline">Send</span>
+                    </Button>
+                  </form>
+                </div>
+              </>
+            )}
+          </Card>
+        </div>
       </div>
     </Layout>
   );

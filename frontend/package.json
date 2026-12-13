@@ -72,5 +72,9 @@
     "vite": "^8.3.1",
     "wouter": "^3.11.0",
     "zod": "catalog:"
+  },
+  "dependencies": {
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
   }
 }

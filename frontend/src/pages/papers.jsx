@@ -17,42 +17,42 @@ const BRANCHES = [
   {
     name: "Computer Science",
     short: "CS",
-    color: "bg-blue-100 text-blue-700 border-blue-200",
+    color: "bg-[#539BF5]/15 text-[#539BF5] border-[#539BF5]/30",
   },
   {
     name: "Electronics",
     short: "ECE",
-    color: "bg-purple-100 text-purple-700 border-purple-200",
+    color: "bg-[#B083F0]/15 text-[#B083F0] border-[#B083F0]/30",
   },
   {
     name: "Mechanical",
     short: "ME",
-    color: "bg-orange-100 text-orange-700 border-orange-200",
+    color: "bg-[#F78166]/15 text-[#F78166] border-[#F78166]/30",
   },
   {
     name: "Civil",
     short: "CE",
-    color: "bg-green-100 text-green-700 border-green-200",
+    color: "bg-[#3FB950]/15 text-[#3FB950] border-[#3FB950]/30",
   },
   {
     name: "Electrical",
     short: "EE",
-    color: "bg-yellow-100 text-yellow-800 border-yellow-200",
+    color: "bg-[#E3B341]/15 text-[#E3B341] border-[#E3B341]/30",
   },
   {
     name: "Information Technology",
     short: "IT",
-    color: "bg-cyan-100 text-cyan-700 border-cyan-200",
+    color: "bg-[#39C5CF]/15 text-[#39C5CF] border-[#39C5CF]/30",
   },
   {
     name: "Chemical",
     short: "CHE",
-    color: "bg-red-100 text-red-700 border-red-200",
+    color: "bg-[#F47067]/15 text-[#F47067] border-[#F47067]/30",
   },
   {
     name: "Biotechnology",
     short: "BT",
-    color: "bg-emerald-100 text-emerald-700 border-emerald-200",
+    color: "bg-[#E275AD]/15 text-[#E275AD] border-[#E275AD]/30",
   },
 ];
 
@@ -71,28 +71,28 @@ function SemesterSection({ branch, semester }) {
   const count = data?.total ?? 0;
 
   return (
-    <div className="border border-slate-200 rounded-xl overflow-hidden">
+    <div className="border border-[#444C56] rounded-lg overflow-hidden bg-[#1C2128]">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100 transition-colors text-left"
+        className="w-full flex items-center justify-between px-4 py-3 bg-[#1C2128] hover:bg-[#2D333B]/60 transition-colors text-left cursor-pointer"
       >
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-sm font-bold shrink-0">
+          <div className="w-8 h-8 rounded-md bg-[#22272E] border border-[#444C56] text-[#539BF5] flex items-center justify-center text-xs font-mono font-bold shrink-0">
             {semester}
           </div>
           <div>
-            <p className="font-semibold text-slate-900 text-sm">
+            <p className="font-semibold text-[#CDD9E5] text-sm">
               Semester {semester}
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#768390]">
               {isLoading ? "..." : `${count} resource${count !== 1 ? "s" : ""}`}
             </p>
           </div>
         </div>
         {open ? (
-          <ChevronDown className="w-4 h-4 text-slate-500" />
+          <ChevronDown className="w-4 h-4 text-[#768390]" />
         ) : (
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-[#768390]" />
         )}
       </button>
 
@@ -103,7 +103,7 @@ function SemesterSection({ branch, semester }) {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="overflow-hidden"
+            className="overflow-hidden border-t border-[#373E47]"
           >
             <div className="p-4">
               {isLoading ? (
@@ -113,13 +113,13 @@ function SemesterSection({ branch, semester }) {
                   ))}
                 </div>
               ) : count === 0 ? (
-                <div className="text-center py-6 text-slate-400">
-                  <BookOpen className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                <div className="text-center py-6 text-[#768390]">
+                  <BookOpen className="w-7 h-7 mx-auto mb-2 opacity-50" />
                   <p className="text-sm">
                     No resources yet for Semester {semester}
                   </p>
                   <Link href="/upload">
-                    <button className="mt-2 text-xs text-primary hover:underline font-medium">
+                    <button className="mt-2 text-xs text-[#539BF5] hover:underline font-medium cursor-pointer">
                       Upload the first one
                     </button>
                   </Link>
@@ -164,24 +164,28 @@ function BranchPanel({ branch }) {
   const total = data?.total ?? 0;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+    <div className="bg-[#22272E] rounded-lg border border-[#444C56] overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center gap-4 p-4 sm:p-5 hover:bg-slate-50 transition-colors text-left"
+        className="w-full flex items-center gap-4 p-4 sm:p-5 hover:bg-[#2D333B]/50 transition-colors text-left cursor-pointer"
       >
         <div
-          className={`shrink-0 w-12 h-12 rounded-xl border-2 flex items-center justify-center font-bold text-sm ${branch.color}`}
+          className={`shrink-0 w-11 h-11 rounded-md border flex items-center justify-center font-mono font-bold text-xs ${branch.color}`}
         >
           {branch.short}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-display font-bold text-slate-900">{branch.name}</p>
-          <p className="text-sm text-slate-500">
+          <p className="font-semibold text-[#CDD9E5]">{branch.name}</p>
+          <p className="text-xs sm:text-sm text-[#768390]">
             {total} resources across 8 semesters
           </p>
         </div>
         <div
-          className={`shrink-0 w-8 h-8 rounded-full border-2 flex items-center justify-center transition-colors ${open ? "bg-primary border-primary text-white" : "border-slate-200 text-slate-400"}`}
+          className={`shrink-0 w-8 h-8 rounded-md border flex items-center justify-center transition-colors ${
+            open
+              ? "bg-[#539BF5]/15 border-[#539BF5] text-[#539BF5]"
+              : "bg-[#2D333B] border-[#444C56] text-[#768390]"
+          }`}
         >
           {open ? (
             <ChevronDown className="w-4 h-4" />
@@ -200,7 +204,7 @@ function BranchPanel({ branch }) {
             transition={{ duration: 0.25 }}
             className="overflow-hidden"
           >
-            <div className="px-4 sm:px-5 pb-4 sm:pb-5 space-y-3 border-t border-slate-100 pt-4">
+            <div className="px-4 sm:px-5 pb-4 sm:pb-5 space-y-2.5 border-t border-[#373E47] pt-4">
               {SEMESTERS.map((sem) => (
                 <SemesterSection
                   key={sem}
@@ -220,16 +224,16 @@ export default function PapersPage() {
   return (
     <Layout>
       {/* Hero */}
-      <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden mb-6 sm:mb-8 bg-gradient-to-br from-sky-100 to-blue-100 border border-sky-200">
-        <div className="px-5 py-8 sm:px-10 sm:py-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold mb-4 bg-sky-100 text-sky-700">
-            <Layers className="w-4 h-4" />
+      <div className="rounded-xl overflow-hidden mb-6 bg-[#22272E] border border-[#444C56] gh-dot-grid">
+        <div className="px-5 py-7 sm:px-8 sm:py-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium mb-4 bg-[#1C2128] text-[#539BF5] border border-[#444C56]">
+            <Layers className="w-3.5 h-3.5" />
             Semester Papers
           </div>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-extrabold text-slate-900 mb-2 leading-tight">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#CDD9E5] mb-2 leading-tight">
             Semester-wise Paper Library
           </h1>
-          <p className="text-slate-600 text-sm sm:text-base max-w-2xl">
+          <p className="text-[#768390] text-sm sm:text-base max-w-2xl leading-relaxed">
             Browse all study materials organized by branch and semester. Click
             any branch to expand and explore resources semester by semester.
           </p>
@@ -239,19 +243,19 @@ export default function PapersPage() {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
         {[
-          { label: "Branches", value: BRANCHES.length, icon: GraduationCap },
-          { label: "Semesters", value: 8, icon: BookOpen },
-          { label: "Categories", value: "7+", icon: Layers },
-          { label: "Growing daily", value: "📈", icon: null },
+          { label: "Branches", value: BRANCHES.length, color: "text-[#539BF5]" },
+          { label: "Semesters", value: 8, color: "text-[#B083F0]" },
+          { label: "Categories", value: "7+", color: "text-[#F78166]" },
+          { label: "Updates", value: "Daily", color: "text-[#3FB950]" },
         ].map((stat) => (
           <div
             key={stat.label}
-            className="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 text-center shadow-sm"
+            className="bg-[#22272E] rounded-lg border border-[#444C56] p-4 text-center"
           >
-            <p className="text-xl sm:text-2xl font-display font-extrabold text-primary">
+            <p className={`text-xl sm:text-2xl font-mono font-bold ${stat.color}`}>
               {stat.value}
             </p>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+            <p className="text-xs sm:text-sm text-[#768390] font-medium mt-0.5">
               {stat.label}
             </p>
           </div>
@@ -259,26 +263,26 @@ export default function PapersPage() {
       </div>
 
       {/* Branch Accordion List */}
-      <div className="space-y-3 sm:space-y-4">
+      <div className="space-y-3">
         {BRANCHES.map((branch) => (
           <BranchPanel key={branch.name} branch={branch} />
         ))}
       </div>
 
       {/* Upload CTA */}
-      <div className="mt-8 sm:mt-10 bg-gradient-to-r from-primary/10 to-accent/10 rounded-2xl p-5 sm:p-8 text-center border border-primary/10">
-        <GraduationCap className="w-10 h-10 text-primary mx-auto mb-3" />
-        <h3 className="font-display font-bold text-lg sm:text-xl text-slate-900 mb-2">
+      <div className="mt-8 bg-[#22272E] rounded-lg p-6 sm:p-8 text-center border border-[#444C56]">
+        <div className="w-11 h-11 rounded-md bg-[#2D333B] border border-[#444C56] flex items-center justify-center mx-auto mb-3 text-[#3FB950]">
+          <GraduationCap className="w-5 h-5" />
+        </div>
+        <h3 className="font-semibold text-lg text-[#CDD9E5] mb-1.5">
           Don't see your resources?
         </h3>
-        <p className="text-slate-600 text-sm mb-4 max-w-md mx-auto">
+        <p className="text-[#768390] text-sm mb-5 max-w-md mx-auto">
           Help your classmates by uploading notes, papers, and assignments for
           your branch and semester.
         </p>
         <Link href="/upload">
-          <Button size="lg" className="h-11 px-6">
-            Upload a Resource
-          </Button>
+          <Button size="lg">Upload a Resource</Button>
         </Link>
       </div>
     </Layout>

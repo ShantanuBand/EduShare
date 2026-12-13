@@ -3,13 +3,25 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "build": "pnpm -r --if-present run build"
+    "build": "pnpm -r --if-present run build",
+    "test": "node --env-file=.env ./node_modules/vitest/vitest.mjs run",
+    "test:e2e": "node --env-file=.env tests/e2e-playwright.mjs"
   },
   "private": true,
   "devDependencies": {
-    "prettier": "^3.9.9"
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "jsdom": "^25.0.1",
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.9.9",
+    "vitest": "^3.2.4"
   },
-  "pnpm": { "overrides": { "esbuild": "0.28.2" } }, "dependencies": {
+  "pnpm": {
+    "overrides": {
+      "esbuild": "0.28.2"
+    }
+  },
+  "dependencies": {
     "detype": "^2.0.8"
   }
 }
