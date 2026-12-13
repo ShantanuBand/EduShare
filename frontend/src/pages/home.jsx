@@ -216,7 +216,7 @@ export default function Home() {
     <div className="space-y-4">
       <div className="space-y-1.5">
         <label className="text-xs font-semibold text-[#ADBAC7] block">Sort By</label>
-        <Select value={filters.sortBy} onChange={(e) => handleFilterChange("sortBy", e.target.value)}>
+        <Select aria-label="Sort By" value={filters.sortBy} onChange={(e) => handleFilterChange("sortBy", e.target.value)}>
           <option value="newest">Newest First</option>
           <option value="popular">Most Popular</option>
           <option value="mostDownloaded">Most Downloaded</option>
@@ -230,6 +230,7 @@ export default function Home() {
         </label>
 
         <Select
+          aria-label="Filter by University"
           value={filters.university}
           onChange={(e) => {
             handleFilterChange("university", e.target.value);
@@ -245,6 +246,7 @@ export default function Home() {
         </Select>
 
         <Select
+          aria-label="Filter by City"
           value={selectedCity}
           onChange={(e) => {
             setSelectedCity(e.target.value);
@@ -260,6 +262,7 @@ export default function Home() {
         </Select>
 
         <Select
+          aria-label="Filter by College"
           value={filters.collegeId}
           onChange={(e) => handleFilterChange("collegeId", e.target.value)}
         >
@@ -277,7 +280,7 @@ export default function Home() {
           Course, Branch & Subject
         </label>
 
-        <Select value={filters.course} onChange={(e) => handleFilterChange("course", e.target.value)}>
+        <Select aria-label="Filter by Course" value={filters.course} onChange={(e) => handleFilterChange("course", e.target.value)}>
           <option value="">All Courses</option>
           {hierarchy.courses.map((c) => (
             <option key={c.id} value={c.name}>
@@ -286,7 +289,7 @@ export default function Home() {
           ))}
         </Select>
 
-        <Select value={filters.branch} onChange={(e) => handleFilterChange("branch", e.target.value)}>
+        <Select aria-label="Filter by Branch" value={filters.branch} onChange={(e) => handleFilterChange("branch", e.target.value)}>
           <option value="">All Branches</option>
           {hierarchy.branches.map((b) => (
             <option key={b.id} value={b.name}>
@@ -306,6 +309,7 @@ export default function Home() {
       <div className="space-y-1.5 pt-2 border-t border-[#373E47]">
         <label className="text-xs font-semibold text-[#ADBAC7] block">Category</label>
         <Select
+          aria-label="Filter by Category"
           value={filters.categoryId}
           onChange={(e) => handleFilterChange("categoryId", e.target.value)}
         >
@@ -322,7 +326,7 @@ export default function Home() {
       <div className="grid grid-cols-2 gap-2.5">
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-[#ADBAC7] block">Semester</label>
-          <Select value={filters.semester} onChange={(e) => handleFilterChange("semester", e.target.value)}>
+          <Select aria-label="Filter by Semester" value={filters.semester} onChange={(e) => handleFilterChange("semester", e.target.value)}>
             <option value="">All</option>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
               <option key={s} value={s}>
@@ -333,7 +337,7 @@ export default function Home() {
         </div>
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-[#ADBAC7] block">Exam Year</label>
-          <Select value={filters.examYear} onChange={(e) => handleFilterChange("examYear", e.target.value)}>
+          <Select aria-label="Filter by Exam Year" value={filters.examYear} onChange={(e) => handleFilterChange("examYear", e.target.value)}>
             <option value="">All</option>
             {[2026, 2025, 2024, 2023, 2022, 2021, 2020].map((y) => (
               <option key={y} value={y}>
@@ -346,7 +350,7 @@ export default function Home() {
 
       <div className="space-y-1.5">
         <label className="text-xs font-semibold text-[#ADBAC7] block">File Type</label>
-        <Select value={filters.fileType} onChange={(e) => handleFilterChange("fileType", e.target.value)}>
+        <Select aria-label="Filter by File Type" value={filters.fileType} onChange={(e) => handleFilterChange("fileType", e.target.value)}>
           <option value="">All Formats</option>
           <option value="PDF">PDF</option>
           <option value="PPT">PPT</option>

@@ -302,11 +302,12 @@ export default function DashboardPage() {
               />
               <Input
                 type="date"
+                aria-label="Exam Date"
                 value={examDate}
                 onChange={(e) => setExamDate(e.target.value)}
                 className="sm:w-40 h-9"
               />
-              <Button type="submit" size="sm" variant="outline">
+              <Button type="submit" size="sm" variant="outline" aria-label="Add exam countdown">
                 <Plus className="w-4 h-4" />
               </Button>
             </form>
@@ -333,6 +334,7 @@ export default function DashboardPage() {
                       </Badge>
                       <button
                         onClick={() => deleteCountdown(c.id)}
+                        aria-label="Delete exam countdown"
                         className="text-[#768390] hover:text-[#F47067] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -363,7 +365,7 @@ export default function DashboardPage() {
                 onChange={(e) => setSylTopic(e.target.value)}
                 className="flex-1 h-9"
               />
-              <Button type="submit" size="sm" variant="outline">
+              <Button type="submit" size="sm" variant="outline" aria-label="Add syllabus topic">
                 <Plus className="w-4 h-4" />
               </Button>
             </form>
@@ -398,6 +400,7 @@ export default function DashboardPage() {
                   </button>
                   <button
                     onClick={() => deleteSyllabus(item.id)}
+                    aria-label="Delete syllabus item"
                     className="text-[#768390] hover:text-[#F47067] ml-2 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

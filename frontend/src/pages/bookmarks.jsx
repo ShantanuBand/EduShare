@@ -115,6 +115,7 @@ export default function BookmarksPage() {
             <button
               onClick={() => handleDeleteFolder(f.id)}
               title="Delete folder"
+              aria-label="Delete folder"
               className="ml-1 text-[#768390] hover:text-[#F47067] cursor-pointer"
             >
               <Trash2 className="w-3 h-3" />

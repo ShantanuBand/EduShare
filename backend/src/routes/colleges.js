@@ -62,6 +62,9 @@ router.post("/", requireAdmin, validateRequest({ body: CreateCollegeBody }), asy
 router.put("/:id", requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: "Validation error", message: "Invalid college ID" });
+    }
     const { name, domain, city, state, university, universityId } = req.body || {};
     const [updated] = await db
       .update(collegesTable)
@@ -86,6 +89,9 @@ router.put("/:id", requireAdmin, async (req, res) => {
 router.delete("/:id", requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: "Validation error", message: "Invalid college ID" });
+    }
     await db.delete(collegesTable).where(eq(collegesTable.id, id));
     res.json({ message: "College deleted" });
   } catch (err) {

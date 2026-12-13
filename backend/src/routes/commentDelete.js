@@ -24,7 +24,7 @@ router.delete("/:id", requireAuth, validateRequest({ params: DeleteCommentParams
     }
     if (
       existing.userId !== req.session.userId &&
-      req.session.userRole !== "admin"
+      !["admin", "super_admin"].includes(req.session.userRole)
     ) {
       res.status(403).json({ error: "Forbidden", message: "Not authorized" });
       return;

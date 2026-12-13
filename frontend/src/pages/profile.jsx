@@ -141,12 +141,12 @@ export default function ProfilePage() {
             {editing ? (
               <form onSubmit={handleSaveProfile} className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#373E47]">
                 <div className="space-y-1.5">
-                  <Label>Full Name</Label>
-                  <Input value={name} onChange={(e) => setName(e.target.value)} required />
+                  <Label htmlFor="profile-name">Full Name</Label>
+                  <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} required />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Branch</Label>
-                  <Select value={branch} onChange={(e) => setBranch(e.target.value)}>
+                  <Label htmlFor="profile-branch">Branch</Label>
+                  <Select id="profile-branch" aria-label="Branch" value={branch} onChange={(e) => setBranch(e.target.value)}>
                     <option value="">Select Branch</option>
                     <option value="Computer Science">Computer Science</option>
                     <option value="Information Technology">Information Technology</option>
@@ -157,8 +157,8 @@ export default function ProfilePage() {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Semester</Label>
-                  <Select value={semester} onChange={(e) => setSemester(e.target.value)}>
+                  <Label htmlFor="profile-semester">Semester</Label>
+                  <Select id="profile-semester" aria-label="Semester" value={semester} onChange={(e) => setSemester(e.target.value)}>
                     <option value="">Select Semester</option>
                     {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
                       <option key={s} value={s}>
@@ -168,8 +168,8 @@ export default function ProfilePage() {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>College</Label>
-                  <Select value={collegeId} onChange={(e) => setCollegeId(e.target.value)}>
+                  <Label htmlFor="profile-college">College</Label>
+                  <Select id="profile-college" aria-label="College" value={collegeId} onChange={(e) => setCollegeId(e.target.value)}>
                     <option value="">Select College</option>
                     {(colleges || []).map((c) => (
                       <option key={c.id} value={c.id}>
@@ -244,8 +244,9 @@ export default function ProfilePage() {
           </h2>
           <form onSubmit={handleChangePassword} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div className="space-y-1.5">
-              <Label>Current Password</Label>
+              <Label htmlFor="current-pw">Current Password</Label>
               <Input
+                id="current-pw"
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
@@ -253,8 +254,9 @@ export default function ProfilePage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label>New Password (letter + number)</Label>
+              <Label htmlFor="new-pw">New Password (letter + number)</Label>
               <Input
+                id="new-pw"
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}

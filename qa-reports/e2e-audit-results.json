@@ -1,0 +1,151 @@
+{
+  "browsers": {
+    "Chrome": {
+      "status": "PASS",
+      "title": "EduShare — College Resource Platform"
+    },
+    "Edge": {
+      "status": "PASS",
+      "title": "EduShare — College Resource Platform"
+    }
+  },
+  "viewports": [
+    {
+      "name": "Viewport 320px",
+      "passed": true,
+      "detail": "scroll=320 / inner=320"
+    },
+    {
+      "name": "Viewport 360px",
+      "passed": true,
+      "detail": "scroll=360 / inner=360"
+    },
+    {
+      "name": "Viewport 375px",
+      "passed": true,
+      "detail": "scroll=375 / inner=375"
+    },
+    {
+      "name": "Viewport 390px",
+      "passed": true,
+      "detail": "scroll=390 / inner=390"
+    },
+    {
+      "name": "Viewport 414px",
+      "passed": true,
+      "detail": "scroll=414 / inner=414"
+    },
+    {
+      "name": "Viewport 768px",
+      "passed": true,
+      "detail": "scroll=768 / inner=768"
+    },
+    {
+      "name": "Viewport 1024px",
+      "passed": true,
+      "detail": "scroll=1024 / inner=1024"
+    },
+    {
+      "name": "Viewport 1280px",
+      "passed": true,
+      "detail": "scroll=1280 / inner=1280"
+    },
+    {
+      "name": "Viewport 1440px",
+      "passed": true,
+      "detail": "scroll=1440 / inner=1440"
+    },
+    {
+      "name": "Viewport 1920px",
+      "passed": true,
+      "detail": "scroll=1920 / inner=1920"
+    }
+  ],
+  "accessibility": [
+    {
+      "name": "WCAG-CHECK /register",
+      "passed": true,
+      "detail": "lang=en, h1=1, brokenImg=0, unnamedBtn=0, unlabeledInput=0"
+    },
+    {
+      "name": "WCAG-CHECK /profile",
+      "passed": true,
+      "detail": "lang=en, h1=1, brokenImg=0, unnamedBtn=0, unlabeledInput=0"
+    },
+    {
+      "name": "WCAG-CHECK /dashboard",
+      "passed": true,
+      "detail": "lang=en, h1=1, brokenImg=0, unnamedBtn=0, unlabeledInput=0"
+    },
+    {
+      "name": "WCAG-CHECK /",
+      "passed": true,
+      "detail": "lang=en, h1=1, brokenImg=0, unnamedBtn=0, unlabeledInput=0"
+    },
+    {
+      "name": "WCAG-CHECK /upload",
+      "passed": true,
+      "detail": "lang=en, h1=1, brokenImg=0, unnamedBtn=0, unlabeledInput=0"
+    },
+    {
+      "name": "WCAG-CHECK /ai-chat",
+      "passed": true,
+      "detail": "lang=en, h1=1, brokenImg=0, unnamedBtn=0, unlabeledInput=0"
+    },
+    {
+      "name": "Keyboard Tab moves focus cleanly",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "journeys": [
+    {
+      "name": "Journey A1: Student Registration & Auto-Login",
+      "passed": true,
+      "detail": "id=62"
+    },
+    {
+      "name": "Journey B: Contributor Upload creates pending resource",
+      "passed": true,
+      "detail": "resourceId=38"
+    },
+    {
+      "name": "Journey D: Resource Request created from Dashboard UI",
+      "passed": true,
+      "detail": "reqId=7"
+    },
+    {
+      "name": "Journey E1: Student redirected away from /admin",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Journey E2: Admin accesses Admin Control Center",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Journey G: Core app functions normally during AI API outage",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Journey A2: Logout blocks protected /dashboard access",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Runtime Zero Console/Page/5xx Errors",
+      "passed": false,
+      "detail": "console=2, page=0, 5xx=0"
+    }
+  ],
+  "errors": {
+    "console": [
+      "Failed to load resource: net::ERR_FAILED",
+      "Failed to load resource: net::ERR_FAILED"
+    ],
+    "page": [],
+    "server5xx": []
+  }
+}

@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import path from "node:path";
 import { Router } from "express";
 import multer from "multer";
 import pdfParse from "pdf-parse";
@@ -35,9 +36,12 @@ router.post(
   },
   async (req, res) => {
     try {
-      if (!req.file) {
-        return res.status(400).json({ error: "No file uploaded" });
+      if (!req.file || !req.file.buffer || req.file.size === 0 || req.file.buffer.length === 0) {
+        return res.status(400).json({ error: "No valid file content uploaded (zero-byte files are rejected)." });
       }
+
+      const rawBaseName = path.basename(String(req.file.originalname || "document"));
+      const safeOriginalName = rawBaseName.replace(/[\x00-\x1F\x7F<>:"/\\|?*]+/g, "_").slice(0, 180) || "document";
 
       const { fileTypeFromBuffer } = await import("file-type");
       const type = await fileTypeFromBuffer(req.file.buffer);
@@ -76,7 +80,7 @@ router.post(
       const [insertedFile] = await db
         .insert(filesTable)
         .values({
-          fileName: req.file.originalname,
+          fileName: safeOriginalName,
           fileType: type.mime,
           fileSize: req.file.size,
           fileData,
@@ -87,7 +91,7 @@ router.post(
 
       res.status(200).json({
         url: fileUrl,
-        fileName: req.file.originalname,
+        fileName: safeOriginalName,
         fileSize: req.file.size,
         fileType: type.mime,
         fileHash,

@@ -348,7 +348,7 @@ export default function UploadPage() {
 
                 <div className="space-y-1.5">
                   <Label>File Type</Label>
-                  <Select {...form.register("fileType")}>
+                  <Select aria-label="File Type" {...form.register("fileType")}>
                     <option value="PDF">PDF Document</option>
                     <option value="PPT">PowerPoint</option>
                     <option value="DOC">Word Document</option>
@@ -472,8 +472,10 @@ export default function UploadPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label>University</Label>
+                  <Label htmlFor="up-univ">University</Label>
                   <Select
+                    id="up-univ"
+                    aria-label="University"
                     value={selectedUniversity}
                     onChange={(e) => {
                       setSelectedUniversity(e.target.value);
@@ -490,8 +492,10 @@ export default function UploadPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>City</Label>
+                  <Label htmlFor="up-city">City</Label>
                   <Select
+                    id="up-city"
+                    aria-label="City"
                     value={selectedCity}
                     onChange={(e) => {
                       setSelectedCity(e.target.value);
@@ -508,8 +512,8 @@ export default function UploadPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Affiliated College (Optional)</Label>
-                  <Select {...form.register("collegeId")}>
+                  <Label htmlFor="up-college">Affiliated College (Optional)</Label>
+                  <Select id="up-college" aria-label="Affiliated College" {...form.register("collegeId")}>
                     <option value="">Any College</option>
                     {filteredColleges.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -520,8 +524,8 @@ export default function UploadPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Resource Category</Label>
-                  <Select {...form.register("categoryId")}>
+                  <Label htmlFor="up-cat">Resource Category</Label>
+                  <Select id="up-cat" aria-label="Resource Category" {...form.register("categoryId")}>
                     <option value="">Select Category</option>
                     {categories?.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -532,8 +536,8 @@ export default function UploadPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Course</Label>
-                  <Select {...form.register("course")}>
+                  <Label htmlFor="up-course">Course</Label>
+                  <Select id="up-course" aria-label="Course" {...form.register("course")}>
                     <option value="">Select Course</option>
                     {hierarchy.courses.map((c) => (
                       <option key={c.id} value={c.name}>
@@ -544,8 +548,8 @@ export default function UploadPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Branch</Label>
-                  <Select {...form.register("branch")}>
+                  <Label htmlFor="up-branch">Branch</Label>
+                  <Select id="up-branch" aria-label="Branch" {...form.register("branch")}>
                     <option value="">Select Branch</option>
                     {hierarchy.branches.map((b) => (
                       <option key={b.id} value={b.name}>
@@ -556,8 +560,8 @@ export default function UploadPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Semester</Label>
-                  <Select {...form.register("semester")}>
+                  <Label htmlFor="up-sem">Semester</Label>
+                  <Select id="up-sem" aria-label="Semester" {...form.register("semester")}>
                     <option value="">Select Semester</option>
                     {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
                       <option key={s} value={s}>
@@ -568,8 +572,8 @@ export default function UploadPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Exam Type</Label>
-                  <Select {...form.register("examType")}>
+                  <Label htmlFor="up-ex-type">Exam Type</Label>
+                  <Select id="up-ex-type" aria-label="Exam Type" {...form.register("examType")}>
                     <option value="">Select Exam Type</option>
                     <option value="Insem / Midterm">Insem / Midterm</option>
                     <option value="Endsem / Final">Endsem / Final</option>
@@ -579,8 +583,8 @@ export default function UploadPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Academic Year</Label>
-                  <Select {...form.register("academicYear")}>
+                  <Label htmlFor="up-acad-yr">Academic Year</Label>
+                  <Select id="up-acad-yr" aria-label="Academic Year" {...form.register("academicYear")}>
                     <option value="">Select Year</option>
                     {[2026, 2025, 2024, 2023, 2022, 2021].map((y) => (
                       <option key={y} value={y}>
@@ -591,8 +595,8 @@ export default function UploadPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Exam Year (if PYQ / Solved Paper)</Label>
-                  <Select {...form.register("examYear")}>
+                  <Label htmlFor="up-exam-yr">Exam Year (if PYQ / Solved Paper)</Label>
+                  <Select id="up-exam-yr" aria-label="Exam Year" {...form.register("examYear")}>
                     <option value="">Select Exam Year</option>
                     {[2026, 2025, 2024, 2023, 2022, 2021, 2020].map((y) => (
                       <option key={y} value={y}>

@@ -83,11 +83,16 @@ router.get("/", requireAuth, async (req, res) => {
       .from(resourcesTable)
       .where(and(inArray(resourcesTable.id, resourceIds), eq(resourcesTable.isArchived, false)));
 
-    if (rawResources.length === 0) return res.json([]);
+    const isAdmin = ["admin", "super_admin"].includes(req.user.role);
+    const visibleResources = rawResources.filter(
+      (r) => r.status === "approved" || r.uploaderId === req.user.id || isAdmin,
+    );
 
-    const uploaderIds = [...new Set(rawResources.map((r) => r.uploaderId))];
-    const collegeIds = [...new Set(rawResources.map((r) => r.collegeId).filter(Boolean))];
-    const categoryIds = [...new Set(rawResources.map((r) => r.categoryId).filter(Boolean))];
+    if (visibleResources.length === 0) return res.json([]);
+
+    const uploaderIds = [...new Set(visibleResources.map((r) => r.uploaderId))];
+    const collegeIds = [...new Set(visibleResources.map((r) => r.collegeId).filter(Boolean))];
+    const categoryIds = [...new Set(visibleResources.map((r) => r.categoryId).filter(Boolean))];
 
     const [users, colleges, categories, allRatings] = await Promise.all([
       db.select({ id: usersTable.id, name: usersTable.name }).from(usersTable).where(inArray(usersTable.id, uploaderIds)),
@@ -110,7 +115,7 @@ router.get("/", requireAuth, async (req, res) => {
     }
 
     res.json(
-      rawResources.map((r) => {
+      visibleResources.map((r) => {
         const ratings = ratingsByResource[r.id] || [];
         const avgRating = ratings.length > 0 ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null;
         return {
@@ -134,7 +139,39 @@ router.get("/", requireAuth, async (req, res) => {
 router.post("/:resourceId", requireAuth, async (req, res) => {
   try {
     const resourceId = Number(req.params.resourceId);
-    const folderId = req.body?.folderId ? Number(req.body.folderId) : null;
+    if (!Number.isInteger(resourceId) || resourceId <= 0) {
+      return res.status(400).json({ error: "Validation error", message: "Invalid resource ID" });
+    }
+
+    const [resource] = await db
+      .select({ id: resourcesTable.id, status: resourcesTable.status, isArchived: resourcesTable.isArchived, uploaderId: resourcesTable.uploaderId })
+      .from(resourcesTable)
+      .where(eq(resourcesTable.id, resourceId))
+      .limit(1);
+    if (!resource) {
+      return res.status(404).json({ error: "Not found", message: "Resource not found" });
+    }
+    const isAdmin = ["admin", "super_admin"].includes(req.user.role);
+    if ((resource.status !== "approved" || resource.isArchived) && resource.uploaderId !== req.user.id && !isAdmin) {
+      return res.status(403).json({ error: "Forbidden", message: "Cannot bookmark an unavailable resource" });
+    }
+
+    let folderId = null;
+    if (req.body?.folderId !== undefined && req.body?.folderId !== null && req.body?.folderId !== "") {
+      folderId = Number(req.body.folderId);
+      if (!Number.isInteger(folderId) || folderId <= 0) {
+        return res.status(400).json({ error: "Validation error", message: "Invalid folder ID" });
+      }
+      const [folder] = await db
+        .select({ id: bookmarkFoldersTable.id, userId: bookmarkFoldersTable.userId })
+        .from(bookmarkFoldersTable)
+        .where(eq(bookmarkFoldersTable.id, folderId))
+        .limit(1);
+      if (!folder || folder.userId !== req.user.id) {
+        return res.status(403).json({ error: "Forbidden", message: "Invalid or unauthorized bookmark folder" });
+      }
+    }
+
     const existing = await db
       .select()
       .from(bookmarksTable)
@@ -155,7 +192,24 @@ router.post("/:resourceId", requireAuth, async (req, res) => {
 router.put("/:resourceId/folder", requireAuth, async (req, res) => {
   try {
     const resourceId = Number(req.params.resourceId);
-    const folderId = req.body?.folderId ? Number(req.body.folderId) : null;
+    if (!Number.isInteger(resourceId) || resourceId <= 0) {
+      return res.status(400).json({ error: "Validation error", message: "Invalid resource ID" });
+    }
+    let folderId = null;
+    if (req.body?.folderId !== undefined && req.body?.folderId !== null && req.body?.folderId !== "") {
+      folderId = Number(req.body.folderId);
+      if (!Number.isInteger(folderId) || folderId <= 0) {
+        return res.status(400).json({ error: "Validation error", message: "Invalid folder ID" });
+      }
+      const [folder] = await db
+        .select({ id: bookmarkFoldersTable.id, userId: bookmarkFoldersTable.userId })
+        .from(bookmarkFoldersTable)
+        .where(eq(bookmarkFoldersTable.id, folderId))
+        .limit(1);
+      if (!folder || folder.userId !== req.user.id) {
+        return res.status(403).json({ error: "Forbidden", message: "Invalid or unauthorized bookmark folder" });
+      }
+    }
     await db
       .update(bookmarksTable)
       .set({ folderId })

@@ -34,6 +34,8 @@ router.get("/:id", async (req, res) => {
       ) {
         return res.status(403).json({ error: "Forbidden", message: "Document is not publicly available" });
       }
+    } else if (!req.session?.userId) {
+      return res.status(401).json({ error: "Unauthorized", message: "Authentication required to access unlinked files" });
     }
 
     const [file] = await db

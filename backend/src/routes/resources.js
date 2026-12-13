@@ -12,6 +12,10 @@ import {
   downloadHistoryTable,
   recentViewsTable,
   universitiesTable,
+  filesTable,
+  pyqQuestionsTable,
+  aiDocumentsTable,
+  aiDocumentChunksTable,
 } from "@workspace/db";
 import { eq, and, ilike, sql, desc, inArray, or } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth.js";
@@ -531,7 +535,34 @@ router.delete("/:id", requireAuth, validateRequest({ params: DeleteResourceParam
     if (existing.uploaderId !== req.user.id && !isAdmin) {
       return res.status(403).json({ error: "Forbidden", message: "Not authorized" });
     }
+    await Promise.all([
+      db.delete(bookmarksTable).where(eq(bookmarksTable.resourceId, id)),
+      db.delete(ratingsTable).where(eq(ratingsTable.resourceId, id)),
+      db.delete(commentsTable).where(eq(commentsTable.resourceId, id)),
+      db.delete(likesTable).where(eq(likesTable.resourceId, id)),
+      db.delete(recentViewsTable).where(eq(recentViewsTable.resourceId, id)),
+      db.delete(downloadHistoryTable).where(eq(downloadHistoryTable.resourceId, id)),
+      db.delete(pyqQuestionsTable).where(eq(pyqQuestionsTable.resourceId, id)),
+      db.delete(aiDocumentChunksTable).where(eq(aiDocumentChunksTable.resourceId, id)),
+      db.delete(aiDocumentsTable).where(eq(aiDocumentsTable.resourceId, id)),
+    ]);
+
     await db.delete(resourcesTable).where(eq(resourcesTable.id, id));
+
+    if (typeof existing.fileUrl === "string" && existing.fileUrl.startsWith("/api/files/")) {
+      const fid = Number(existing.fileUrl.split("/api/files/")[1]);
+      if (Number.isInteger(fid) && fid > 0) {
+        const stillReferenced = await db
+          .select({ id: resourcesTable.id })
+          .from(resourcesTable)
+          .where(eq(resourcesTable.fileUrl, existing.fileUrl))
+          .limit(1);
+        if (stillReferenced.length === 0) {
+          await db.delete(filesTable).where(eq(filesTable.id, fid)).catch(() => {});
+        }
+      }
+    }
+
     removeResourceSearchIndex(id).catch(() => {});
     res.json({ message: "Resource deleted" });
   } catch (err) {

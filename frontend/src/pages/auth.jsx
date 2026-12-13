@@ -435,6 +435,7 @@ export default function AuthPage({ mode = "login" }) {
                   </p>
 
                   <select
+                    aria-label="Select City"
                     value={selectedCity}
                     onChange={(e) => {
                       setSelectedCity(e.target.value);
@@ -452,6 +453,7 @@ export default function AuthPage({ mode = "login" }) {
                   </select>
 
                   <select
+                    aria-label="Select University"
                     value={selectedUniversity}
                     onChange={(e) => {
                       setSelectedUniversity(e.target.value);
@@ -469,6 +471,7 @@ export default function AuthPage({ mode = "login" }) {
                   </select>
 
                   <select
+                    aria-label="Select College"
                     {...registerForm.register("collegeName")}
                     className={lightSelectClass}
                   >
@@ -481,7 +484,7 @@ export default function AuthPage({ mode = "login" }) {
                   </select>
 
                   <div className="grid grid-cols-2 gap-2">
-                    <select {...registerForm.register("branch")} className={lightSelectClass}>
+                    <select aria-label="Select Branch" {...registerForm.register("branch")} className={lightSelectClass}>
                       <option value="">Branch</option>
                       <option value="Computer Science">Computer Science</option>
                       <option value="Information Technology">Information Technology</option>
@@ -490,7 +493,7 @@ export default function AuthPage({ mode = "login" }) {
                       <option value="Civil">Civil</option>
                       <option value="Electrical">Electrical</option>
                     </select>
-                    <select {...registerForm.register("semester")} className={lightSelectClass}>
+                    <select aria-label="Select Semester" {...registerForm.register("semester")} className={lightSelectClass}>
                       <option value="">Semester</option>
                       {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
                         <option key={s} value={s}>

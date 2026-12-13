@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { db, resourceRequestsTable, usersTable } from "@workspace/db";
+import { db, resourceRequestsTable, usersTable, notificationsTable } from "@workspace/db";
 import { eq, desc, inArray, sql } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth.js";
 import { validateRequest } from "../middleware/validate.js";
@@ -77,13 +77,33 @@ router.post("/:id/upvote", requireAuth, async (req, res) => {
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "Validation error", message: "Invalid request ID" });
     }
+    const [existing] = await db
+      .select()
+      .from(resourceRequestsTable)
+      .where(eq(resourceRequestsTable.id, id))
+      .limit(1);
+    if (!existing) return res.status(404).json({ error: "Not found", message: "Request not found" });
+
+    const upvoters = Array.isArray(existing.upvotedBy) ? existing.upvotedBy : [];
+    if (upvoters.includes(req.user.id)) {
+      return res.status(409).json({
+        error: "Duplicate upvote",
+        message: "You have already upvoted this request",
+        upvotes: existing.upvotes,
+      });
+    }
+
+    const nextUpvoters = [...upvoters, req.user.id];
     const [updated] = await db
       .update(resourceRequestsTable)
-      .set({ upvotes: sql`${resourceRequestsTable.upvotes} + 1`, updatedAt: new Date() })
+      .set({
+        upvotes: existing.upvotes + 1,
+        upvotedBy: nextUpvoters,
+        updatedAt: new Date(),
+      })
       .where(eq(resourceRequestsTable.id, id))
       .returning();
 
-    if (!updated) return res.status(404).json({ error: "Not found", message: "Request not found" });
     res.json(updated);
   } catch (err) {
     console.error("Upvote request error:", err);
@@ -114,6 +134,18 @@ router.put("/:id", requireAuth, validateRequest({ body: UpdateRequestSchema }), 
       })
       .where(eq(resourceRequestsTable.id, id))
       .returning();
+
+    if (req.body.status === "fulfilled" && existing.status !== "fulfilled") {
+      await db
+        .insert(notificationsTable)
+        .values({
+          userId: existing.userId,
+          type: "request_fulfilled",
+          message: `Your resource request "${existing.title}" has been fulfilled!`,
+          link: updated.fulfilledResourceId ? `/resource/${updated.fulfilledResourceId}` : "/dashboard",
+        })
+        .catch(() => {});
+    }
 
     res.json(updated);
   } catch (err) {

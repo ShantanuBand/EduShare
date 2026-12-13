@@ -3,6 +3,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import {
   db,
+  pool,
   usersTable,
   collegesTable,
   universitiesTable,
@@ -15,6 +16,52 @@ import { RegisterBody, LoginBody } from "@workspace/api-zod";
 import { authLimiter } from "../middleware/rate-limit.js";
 
 const router = Router();
+
+function trimAuthEmail(req, _res, next) {
+  if (req.body && typeof req.body.email === "string") {
+    req.body.email = req.body.email.trim();
+  }
+  next();
+}
+
+async function invalidateUserSessions(userId, exceptSid = null) {
+  try {
+    if (exceptSid) {
+      await pool.query(
+        `DELETE FROM user_sessions WHERE (sess::jsonb ->> 'userId')::int = $1 AND sid <> $2`,
+        [Number(userId), exceptSid],
+      );
+    } else {
+      await pool.query(
+        `DELETE FROM user_sessions WHERE (sess::jsonb ->> 'userId')::int = $1`,
+        [Number(userId)],
+      );
+    }
+  } catch (err) {
+    console.error("Session invalidation warning:", err?.message || err);
+  }
+}
+
+function bindSession(req, user) {
+  return new Promise((resolve) => {
+    const finish = () => {
+      req.session.userId = user.id;
+      req.session.userRole = user.role;
+      req.session.save((err) => {
+        if (err) console.error("Session save error:", err);
+        resolve();
+      });
+    };
+    if (typeof req.session?.regenerate === "function") {
+      req.session.regenerate((err) => {
+        if (err) return finish();
+        finish();
+      });
+    } else {
+      finish();
+    }
+  });
+}
 
 export function validatePasswordStrength(password) {
   if (typeof password !== "string" || password.length < 6) {
@@ -65,7 +112,7 @@ async function formatUserResponse(user) {
   };
 }
 
-router.post("/register", authLimiter, validateRequest({ body: RegisterBody }), async (req, res) => {
+router.post("/register", authLimiter, trimAuthEmail, validateRequest({ body: RegisterBody }), async (req, res) => {
   try {
     const { name, email, password, collegeName, branch, semester } = req.body;
     const course = req.body.course || null;
@@ -125,16 +172,11 @@ router.post("/register", authLimiter, validateRequest({ body: RegisterBody }), a
       })
       .returning();
 
-    req.session.userId = user.id;
-    req.session.userRole = user.role;
-
+    await bindSession(req, user);
     const userPayload = await formatUserResponse(user);
-    req.session.save((err) => {
-      if (err) console.error("Session save error:", err);
-      res.status(201).json({
-        user: userPayload,
-        message: "Registration successful",
-      });
+    res.status(201).json({
+      user: userPayload,
+      message: "Registration successful",
     });
   } catch (err) {
     console.error(err);
@@ -142,7 +184,7 @@ router.post("/register", authLimiter, validateRequest({ body: RegisterBody }), a
   }
 });
 
-router.post("/login", authLimiter, validateRequest({ body: LoginBody }), async (req, res) => {
+router.post("/login", authLimiter, trimAuthEmail, validateRequest({ body: LoginBody }), async (req, res) => {
   try {
     const normalizedEmail = req.body.email.trim().toLowerCase();
     const { password } = req.body;
@@ -174,16 +216,11 @@ router.post("/login", authLimiter, validateRequest({ body: LoginBody }), async (
       });
     }
 
-    req.session.userId = user.id;
-    req.session.userRole = user.role;
-
+    await bindSession(req, user);
     const userPayload = await formatUserResponse(user);
-    req.session.save((err) => {
-      if (err) console.error("Session save error:", err);
-      res.json({
-        user: userPayload,
-        message: "Login successful",
-      });
+    res.json({
+      user: userPayload,
+      message: "Login successful",
     });
   } catch (err) {
     console.error(err);
@@ -268,6 +305,7 @@ router.post("/reset-password", authLimiter, async (req, res) => {
       .update(passwordResetTokensTable)
       .set({ usedAt: new Date() })
       .where(eq(passwordResetTokensTable.id, tokenRow.id));
+    await invalidateUserSessions(tokenRow.userId);
 
     res.json({ message: "Password has been reset successfully. You can now sign in." });
   } catch (err) {
@@ -299,6 +337,7 @@ router.post("/change-password", requireAuth, async (req, res) => {
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
     await db.update(usersTable).set({ passwordHash }).where(eq(usersTable.id, req.user.id));
+    await invalidateUserSessions(req.user.id, req.sessionID);
     res.json({ message: "Password updated successfully." });
   } catch (err) {
     console.error(err);
